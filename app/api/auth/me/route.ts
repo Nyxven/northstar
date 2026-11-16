@@ -1,0 +1,2 @@
+import {NextResponse} from 'next/server';import {getCurrentUser} from '@/lib/auth';import {ensureSchema,sqlClient} from '@/lib/db';
+export async function GET(){const user=await getCurrentUser();if(!user)return NextResponse.json({error:'Unauthorized'},{status:401});await ensureSchema();const sql=sqlClient(),rows=await sql`SELECT display_name FROM northstar_users WHERE id=${user.id} LIMIT 1`;return NextResponse.json({user:{email:user.email,name:String(rows[0]?.display_name||'')}})}
