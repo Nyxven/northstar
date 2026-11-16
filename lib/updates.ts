@@ -47,7 +47,7 @@ export async function collectUpdates(sources: Source[]) {
       });
       if (!res.ok) return;
       const xml = (await res.text()).slice(0, 400000);
-      if (!/<(rss|feed|rdf:RDF)/i.test(xml)) continue;
+      if (!/<(rss|feed|rdf:RDF)/i.test(xml)) return;
       const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
       for (const block of blocks.slice(0, 4)) {
         const title = decode((block.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
