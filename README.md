@@ -22,11 +22,3 @@ Passwords are stored as salted scrypt hashes. Sessions use signed HTTP-only cook
 
 ## Notes
 File uploads are stored in Neon as base64 in this MVP; for larger-scale use, move them to object storage. The PWA shell may load offline, but authenticated data, AI and updates require internet. Facebook posts are only included when publicly accessible/indexed.
-
-
-## Fresh setup notes
-
-- Run `npm install` from this project directory.
-- Do not run `npm audit fix --force`; it can upgrade Next.js across a major version.
-- The RSS feed parser skips non-feed responses by returning from that feed callback.
-- `next.config.ts` sets the Turbopack root to the project directory.
