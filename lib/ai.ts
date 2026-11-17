@@ -64,6 +64,9 @@ const MODEL_START_TIMEOUT_MS = 15_000;
 const STALL_TIMEOUT_MS = 12_000;
 const STALLED = "Model stalled mid-answer";
 
+/** A streamed frame carrying actual answer text (not a keep-alive or empty delta). */
+const HAS_CONTENT = /"content"\s*:\s*"(?:[^"\\]|\\.)+"/;
+
 /**
  * Models that just said "rate limited" (or hung) are skipped for a minute, so
  * every request does not wait on them again. Per server instance, in memory.
@@ -133,10 +136,17 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
     clearTimeout(stallTimer);
     stallTimer = setTimeout(() => stop(STALLED), STALL_TIMEOUT_MS);
   };
+  /* Temporary diagnostics: shows whether timers run and what the provider sends. */
+  const attemptStarted = Date.now();
+  let textChars = 0;
+  const probe = setInterval(() => {
+    console.info(`AI progress (${body.model}): ${Math.round((Date.now() - attemptStarted) / 1000)} s, ${chunks} chunks, ${textChars} text chars`);
+  }, 10_000);
   const release = () => {
     clearTimeout(startTimer);
     clearTimeout(deadlineTimer);
     clearTimeout(stallTimer);
+    clearInterval(probe);
   };
 
   try {
@@ -161,13 +171,14 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
       chunks++;
       buffered.push(value);
       seen += decoder.decode(value, { stream: true });
-      if (/"content"\s*:\s*"(?:[^"\\]|\\.)+"/.test(seen)) break;
+      if (HAS_CONTENT.test(seen)) break;
     }
     clearTimeout(startTimer);
     heartbeat();
 
     /* Replay what was read, then continue the same stream; the deadline and stall timers stay armed. */
     const source = reader;
+    const textDecoder = new TextDecoder();
     const rest = new ReadableStream<Uint8Array>({
       async pull(out) {
         const next = buffered.shift();
@@ -182,7 +193,12 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
             out.close();
           } else {
             chunks++;
-            heartbeat();
+            /* Only real answer text counts as progress; OpenRouter's keep-alive comments do not. */
+            const decoded = textDecoder.decode(value, { stream: true });
+            if (HAS_CONTENT.test(decoded)) {
+              textChars += decoded.length;
+              heartbeat();
+            }
             out.enqueue(value);
           }
         } catch (error) {
