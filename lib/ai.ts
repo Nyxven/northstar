@@ -64,6 +64,9 @@ const MODEL_START_TIMEOUT_MS = 15_000;
 const STALL_TIMEOUT_MS = 12_000;
 const STALLED = "Model stalled mid-answer";
 
+/** Far more than any quiz, deck or chat answer needs. */
+const MAX_ANSWER_CHARS = 100_000;
+
 /** A streamed frame carrying actual answer text (not a keep-alive or empty delta). */
 const HAS_CONTENT = /"content"\s*:\s*"(?:[^"\\]|\\.)+"/;
 
@@ -298,6 +301,7 @@ export async function complete(options: CompletionOptions): Promise<string> {
       /* A model that stalled mid-answer is now cooling down: start over with the next one if time allows. */
       const stalled = error instanceof Error && error.message === STALLED;
       if (stalled && deadline - Date.now() > 15_000) continue;
+      if (error instanceof AiError) throw error;
       const slow = error instanceof Error && error.name === "TimeoutError";
       throw new AiError(slow ? "The AI took too long to respond. Please try again." : "The AI connection dropped. Please try again.", 504);
     }
@@ -320,32 +324,46 @@ export async function streamCompletion(options: CompletionOptions, onDone: (full
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
-        const { done, value } = await reader.read();
-        if (done) {
-          await onDone(full);
-          controller.close();
-          return;
-        }
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("data:")) continue;
-          const payload = trimmed.slice(5).trim();
-          if (!payload || payload === "[DONE]") continue;
-          try {
-            const delta = (JSON.parse(payload) as { choices?: { delta?: { content?: string } }[] }).choices?.[0]?.delta?.content;
-            if (delta) {
-              full += delta;
-              controller.enqueue(encoder.encode(delta));
-            }
-          } catch {
-            /* Ignore keep-alive comments and partial frames. */
+        /*
+         * Keep reading until there is text to hand on. A pull() that enqueues
+         * nothing is not called again by the stream, so returning after a
+         * keep-alive comment or a partial line would leave the reader waiting
+         * forever (this is what made AI requests hang).
+         */
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) {
+            await onDone(full);
+            controller.close();
+            return;
           }
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          let enqueued = false;
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data:")) continue;
+            const payload = trimmed.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              const delta = (JSON.parse(payload) as { choices?: { delta?: { content?: string } }[] }).choices?.[0]?.delta?.content;
+              if (delta) {
+                full += delta;
+                controller.enqueue(encoder.encode(delta));
+                enqueued = true;
+              }
+            } catch {
+              /* Ignore malformed frames. */
+            }
+          }
+          /* A runaway model (e.g. endless whitespace) is cut off long before memory is a concern. */
+          if (full.length > MAX_ANSWER_CHARS) throw new AiError("The AI answer ran far too long. Please try again.");
+          if (enqueued) return;
         }
       } catch (error) {
         console.error("AI stream failed:", error);
+        reader.cancel(error).catch(() => undefined);
         if (full) await onDone(full).catch(() => undefined);
         controller.error(error);
       }
