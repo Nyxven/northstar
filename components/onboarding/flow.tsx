@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { fireConfetti } from "@/components/ui/confetti";
 import { Input } from "@/components/ui/field";
 import { StarMark } from "@/components/ui/logo";
+import { MASCOT_NAME, Mascot } from "@/components/ui/mascot";
 
 type Answers = {
   displayName: string;
@@ -396,7 +397,7 @@ export function OnboardingFlow({ initialName }: { initialName: string }) {
   return (
     <div className="flex min-h-dvh flex-col" style={{ backgroundImage: "var(--glow)" }}>
       <header className="mx-auto flex w-full max-w-xl items-center gap-4 px-5 pt-6">
-        <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-accent text-white">
+        <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[linear-gradient(165deg,#22408a,#0a1430)] text-[#fff3d1]">
           <StarMark className="size-[18px]" />
         </span>
         <div
@@ -427,9 +428,17 @@ export function OnboardingFlow({ initialName }: { initialName: string }) {
           style={{ animation: `${direction === 1 ? "rise" : "fade-in"} 0.28s cubic-bezier(0.22,1,0.36,1) both` }}
         >
           {step === 0 ? (
-            <p className="mb-3 text-[13px] font-medium text-accent-text">Welcome to Northstar</p>
+            <div className="mb-5 flex items-center gap-3">
+              <Mascot mood="happy" className="size-14 shrink-0" />
+              <p className="rounded-2xl rounded-bl-md border border-line bg-surface px-3.5 py-2 text-[13px]">
+                Hi! I&apos;m <strong>{MASCOT_NAME}</strong>. Welcome to Northstar. Let&apos;s set things up together.
+              </p>
+            </div>
           ) : step === 1 && answers.displayName.trim() ? (
-            <p className="mb-3 text-[13px] font-medium text-accent-text">Nice to meet you, {greetingName(answers.displayName)}</p>
+            <div className="mb-4 flex items-center gap-2.5">
+              <Mascot mood="idle" className="size-10 shrink-0" />
+              <p className="text-[13px] font-medium text-accent-text">Nice to meet you, {greetingName(answers.displayName)}!</p>
+            </div>
           ) : null}
           <h1 className="text-[26px] font-semibold leading-tight tracking-tight sm:text-3xl">{current.question}</h1>
           {current.help ? <p className="mt-2.5 max-w-md text-sm text-muted">{current.help}</p> : null}

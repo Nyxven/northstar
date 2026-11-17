@@ -4,7 +4,7 @@
  *  - Page navigations: network first; when offline, the cached /offline page.
  *  - API routes, server actions, documents and anything personal are never cached.
  */
-const VERSION = "northstar-v2";
+const VERSION = "northstar-v3";
 const SHELL = ["/offline", "/icons/192", "/icons/512", "/northstar.svg"];
 
 self.addEventListener("install", (event) => {

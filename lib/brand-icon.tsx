@@ -1,13 +1,17 @@
 import { ImageResponse } from "next/og";
 
+/** The Northstar mark: an eight-point north star with a long north ray (64-unit viewBox). */
+export const ICON_STAR_PATH = "M32 6.5 L34.3 27.96 L40.49 25.01 L37.54 31.2 L54.5 33.5 L37.54 35.8 L40.49 41.99 L34.3 39.04 L32 57.5 L29.7 39.04 L23.51 41.99 L26.46 35.8 L9.5 33.5 L26.46 31.2 L23.51 25.01 L29.7 27.96Z";
+
 /**
- * Renders the Northstar app icon as a PNG at any size: a white four-point
- * north star on the brand blue. `maskable` adds the safe-zone padding that
- * Android uses when it crops icons into circles or squircles.
+ * Renders the Northstar app icon as a PNG at any size: a glowing north star on a
+ * night-sky gradient. `maskable` adds the safe-zone padding Android uses when it
+ * crops icons into circles or squircles.
  */
 export function brandIcon(size: number, options: { maskable?: boolean; rounded?: boolean } = {}) {
-  const starScale = options.maskable ? 0.52 : 0.68;
+  const starScale = options.maskable ? 0.62 : 0.86;
   const star = Math.round(size * starScale);
+  const radius = options.rounded ? size * 0.22 : 0;
   return new ImageResponse(
     (
       <div
@@ -15,14 +19,34 @@ export function brandIcon(size: number, options: { maskable?: boolean; rounded?:
           width: "100%",
           height: "100%",
           display: "flex",
+          position: "relative",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(160deg, #4f84f0 0%, #2f5fd0 100%)",
-          borderRadius: options.rounded ? size * 0.22 : 0,
+          background: "linear-gradient(165deg, #22408a 0%, #0a1430 100%)",
+          borderRadius: radius,
         }}
       >
-        <svg width={star} height={star} viewBox="0 0 24 24">
-          <path fill="#ffffff" d="M12 .75 14.2 9.8 21.25 12 14.2 14.2 12 23.25 9.8 14.2 2.75 12 9.8 9.8Z" />
+        <div
+          style={{
+            position: "absolute",
+            width: star,
+            height: star,
+            borderRadius: star,
+            background: "radial-gradient(circle, rgba(156,192,255,0.5) 0%, rgba(156,192,255,0) 70%)",
+          }}
+        />
+        <svg width={star} height={star} viewBox="0 0 64 64" style={{ position: "absolute" }}>
+          <defs>
+            <linearGradient id="star" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ffffff" />
+              <stop offset="1" stopColor="#ffe7a8" />
+            </linearGradient>
+          </defs>
+          <circle cx="13" cy="13" r="1.1" fill="#ffffff" opacity="0.7" />
+          <circle cx="51" cy="15" r="0.8" fill="#ffffff" opacity="0.55" />
+          <circle cx="50" cy="51" r="0.9" fill="#ffffff" opacity="0.5" />
+          <circle cx="32" cy="33.5" r="5.4" fill="#fff6dc" opacity="0.3" />
+          <path fill="url(#star)" d={ICON_STAR_PATH} />
         </svg>
       </div>
     ),

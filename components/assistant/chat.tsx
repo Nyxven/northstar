@@ -2,25 +2,25 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUp, FileText, MessageSquarePlus, PanelLeft, Square, Trash2, X } from "lucide-react";
+import { ArrowUp, BookOpenCheck, CalendarRange, FileText, FlaskConical, MessageSquarePlus, PanelLeft, School, Square, Trash2, X, type LucideIcon } from "lucide-react";
 import { deleteConversation } from "@/lib/actions/assistant";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/field";
-import { StarMark } from "@/components/ui/logo";
+import { MASCOT_NAME, Mascot } from "@/components/ui/mascot";
 import { Notice } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { Markdown } from "./markdown";
+import { CopyButton, Markdown } from "./markdown";
 
 type Message = { id: string; role: "user" | "assistant"; content: string; error?: boolean };
 type Conversation = { id: string; title: string; ago: string };
 
-const STARTERS = [
-  "Explain the difference between mitosis and meiosis simply",
-  "Make me a 2-week review plan for the math part of an entrance exam",
-  "Give me 5 practice questions on solving quadratic equations",
-  "What documents do Philippine colleges usually ask for?",
+const STARTERS: { icon: LucideIcon; label: string; prompt: string }[] = [
+  { icon: FlaskConical, label: "Explain", prompt: "Explain the difference between mitosis and meiosis simply" },
+  { icon: CalendarRange, label: "Plan", prompt: "Make me a 2-week review plan for the math part of an entrance exam" },
+  { icon: BookOpenCheck, label: "Practice", prompt: "Give me 5 practice questions on solving quadratic equations" },
+  { icon: School, label: "Admissions", prompt: "What documents do Philippine colleges usually ask for?" },
 ];
 
 export function AssistantChat({
@@ -177,9 +177,13 @@ export function AssistantChat({
           <Button variant="ghost" size="icon" className="size-8 lg:hidden" aria-label="Show conversations" onClick={() => setHistoryOpen(true)}>
             <PanelLeft className="size-4" />
           </Button>
-          <p className="min-w-0 flex-1 truncate text-[13px] font-medium">
-            {activeId ? (conversations.find((c) => c.id === activeId)?.title ?? "Conversation") : "New conversation"}
-          </p>
+          <Mascot mood={streaming ? "thinking" : "idle"} animated={false} className="size-7" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-medium">
+              {activeId ? (conversations.find((c) => c.id === activeId)?.title ?? "Conversation") : "New conversation"}
+            </p>
+            <p className="text-[11px] text-faint">{streaming ? `${MASCOT_NAME} is writing…` : `${MASCOT_NAME}, your study buddy`}</p>
+          </div>
           {documents.length > 0 ? (
             <Select value={documentId} onChange={(e) => setDocumentId(e.target.value)} aria-label="Use one of your documents" className="w-44 [&_select]:h-8 [&_select]:text-xs">
               <option value="">No document</option>
@@ -204,17 +208,26 @@ export function AssistantChat({
             </div>
           ) : items.length === 0 ? (
             <div className="mx-auto flex h-full max-w-lg flex-col justify-center text-center">
-              <span className="mx-auto grid size-11 place-items-center rounded-xl bg-accent text-white">
-                <StarMark className="size-5" />
-              </span>
-              <h2 className="mt-4 text-lg font-semibold tracking-tight">What are we studying, {displayName}?</h2>
+              <Mascot mood="happy" className="mx-auto size-24" />
+              <h2 className="mt-3 text-xl font-semibold tracking-tight">
+                Hi {displayName}! I&apos;m {MASCOT_NAME}.
+              </h2>
               <p className="mt-1.5 text-[13px] text-muted">
-                Ask about any subject, paste notes to summarise, or pick one of your documents above. For admission dates, I will point you to official sources.
+                Ask me about any subject, paste notes to summarise, or pick one of your documents above. For admission dates, I&apos;ll point you to official sources.
               </p>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 {STARTERS.map((s) => (
-                  <button key={s} type="button" onClick={() => void send(s)} className="rounded-xl border border-line px-3.5 py-3 text-left text-[13px] text-muted transition-colors hover:border-line-strong hover:text-fg">
-                    {s}
+                  <button
+                    key={s.prompt}
+                    type="button"
+                    onClick={() => void send(s.prompt)}
+                    className="group rounded-xl border border-line bg-bg/40 px-3.5 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:bg-accent-soft"
+                  >
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-accent-text">
+                      <s.icon className="size-3.5" />
+                      {s.label}
+                    </span>
+                    <span className="mt-1 block text-[13px] text-muted group-hover:text-fg">{s.prompt}</span>
                   </button>
                 ))}
               </div>
@@ -227,20 +240,42 @@ export function AssistantChat({
                     <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-[14px] text-white">{m.content}</p>
                   </div>
                 ) : (
-                  <div key={m.id} className="flex gap-3">
-                    <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-text">
-                      <StarMark className="size-3.5" />
-                    </span>
-                    <div className={cn("min-w-0 flex-1 text-[14px]", m.error && "text-red")}>
-                      {m.content ? (
-                        m.error ? <p>{m.content}</p> : <Markdown text={m.content} />
-                      ) : (
-                        <span className="inline-flex gap-1 pt-2" aria-label="The assistant is thinking">
-                          {[0, 1, 2].map((d) => (
-                            <span key={d} className="size-1.5 animate-pulse rounded-full bg-muted" style={{ animationDelay: `${d * 150}ms` }} />
-                          ))}
-                        </span>
-                      )}
+                  <div key={m.id} className="flex gap-2.5 sm:gap-3">
+                    <Mascot
+                      mood={m.error ? "oops" : !m.content ? "thinking" : "idle"}
+                      animated={!m.content && !m.error}
+                      className="mt-0.5 size-8 shrink-0 sm:size-9"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="mb-1 text-[11px] font-medium text-faint">{MASCOT_NAME}</p>
+                      <div
+                        className={cn(
+                          "rounded-2xl rounded-tl-md border px-4 py-3 text-[14px]",
+                          m.error ? "border-red/30 bg-red-soft text-red" : "border-line bg-raised",
+                        )}
+                      >
+                        {m.content ? (
+                          m.error ? (
+                            <p>{m.content}</p>
+                          ) : (
+                            <Markdown text={m.content} streaming={streaming && m.id === items[items.length - 1]?.id} />
+                          )
+                        ) : (
+                          <span className="inline-flex items-center gap-2 text-[13px] text-muted" aria-label={`${MASCOT_NAME} is thinking`}>
+                            <span className="inline-flex gap-1">
+                              {[0, 1, 2].map((d) => (
+                                <span key={d} className="size-1.5 animate-bounce rounded-full bg-accent" style={{ animationDelay: `${d * 120}ms` }} />
+                              ))}
+                            </span>
+                            Thinking…
+                          </span>
+                        )}
+                      </div>
+                      {m.content && !m.error && !(streaming && m.id === items[items.length - 1]?.id) ? (
+                        <div className="mt-1 flex justify-end">
+                          <CopyButton text={m.content} label="Copy answer" />
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 ),
