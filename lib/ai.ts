@@ -40,13 +40,36 @@ function config() {
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);
-  return { url: `${base}/chat/completions`, headers, models: models.length ? models : [DEFAULT_MODEL] };
+  return {
+    url: `${base}/chat/completions`,
+    headers,
+    models: models.length ? models : [DEFAULT_MODEL],
+    openRouter: base.includes("openrouter.ai"),
+  };
 }
 
 const DEFAULT_MODEL = "google/gemma-4-31b-it:free";
 
 /** Statuses where the next model in the list may well succeed. */
-const TRY_NEXT_MODEL = new Set([404, 429, 502, 503]);
+const TRY_NEXT_MODEL = new Set([404, 408, 429, 500, 502, 503, 504]);
+
+/** How long one model may take to start answering before the next one is tried. */
+const MODEL_START_TIMEOUT_MS = 15_000;
+
+/**
+ * Models that just said "rate limited" (or hung) are skipped for a minute, so
+ * every request does not wait on them again. Per server instance, in memory.
+ */
+const COOLDOWN_MS = 60_000;
+const coolingUntil = new Map<string, number>();
+
+function orderModels(models: string[]) {
+  const now = Date.now();
+  const ready = models.filter((m) => (coolingUntil.get(m) ?? 0) <= now);
+  const cooling = models.filter((m) => (coolingUntil.get(m) ?? 0) > now);
+  /* If every model is cooling down, still try them all rather than fail outright. */
+  return ready.length ? ready : cooling;
+}
 
 function explain(status: number) {
   if (status === 401 || status === 403) return "The AI provider rejected the API key. The site owner should check AI_API_KEY.";
@@ -64,12 +87,52 @@ type CompletionOptions = {
   timeoutMs?: number;
 };
 
-async function request(options: CompletionOptions, stream: boolean) {
-  const { url, headers, models } = config();
-  const deadline = Date.now() + (options.timeoutMs ?? 55_000);
-  let lastStatus = 0;
+/**
+ * Sends one request, aborting if the model has not started answering within
+ * `startMs`. For streams, "started" means the first piece of answer text, so a
+ * model that accepts the request and then stalls is also skipped.
+ */
+async function attempt(url: string, headers: Record<string, string>, body: Record<string, unknown>, startMs: number, deadline: number) {
+  const starter = new AbortController();
+  const timer = setTimeout(() => starter.abort(new DOMException("Model too slow to start", "TimeoutError")), startMs);
+  const signal = AbortSignal.any([starter.signal, AbortSignal.timeout(Math.max(1_000, deadline - Date.now()))]);
+  try {
+    const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal });
+    if (!response.ok || !body.stream || !response.body) {
+      clearTimeout(timer);
+      return response;
+    }
+    /* Wait for the first real text before committing to this model. */
+    const [probe, rest] = response.body.tee();
+    const reader = probe.getReader();
+    const decoder = new TextDecoder();
+    let seen = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      seen += decoder.decode(value, { stream: true });
+      if (/"content"\s*:\s*"(?:[^"\\]|\\.)+"/.test(seen)) break;
+    }
+    clearTimeout(timer);
+    reader.cancel().catch(() => undefined);
+    return new Response(rest, { status: response.status, headers: response.headers });
+  } catch (error) {
+    clearTimeout(timer);
+    throw error;
+  }
+}
 
-  for (const [index, model] of models.entries()) {
+async function request(options: CompletionOptions, stream: boolean) {
+  const { url, headers, models, openRouter } = config();
+  const deadline = Date.now() + (options.timeoutMs ?? 50_000);
+  const queue = orderModels(models);
+  let lastStatus = 0;
+  let timedOut = false;
+
+  for (const [index, model] of queue.entries()) {
+    const remaining = deadline - Date.now();
+    if (remaining < 3_000) break;
+    const isLast = index === queue.length - 1;
     const body: Record<string, unknown> = {
       model,
       messages: options.messages,
@@ -78,41 +141,67 @@ async function request(options: CompletionOptions, stream: boolean) {
       stream,
     };
     if (options.json) body.response_format = { type: "json_object" };
-    const send = () =>
-      fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(Math.max(5_000, deadline - Date.now())),
-      });
+    if (openRouter) {
+      /* No hidden "thinking": answers start immediately and tokens are not spent on it. */
+      body.reasoning = { enabled: false };
+      /* Prefer the provider that starts answering fastest. */
+      body.provider = { sort: "latency" };
+    }
+    /* The last model gets all the remaining time; earlier ones only a short head start. */
+    const startMs = isLast ? remaining : Math.min(MODEL_START_TIMEOUT_MS, remaining);
 
     let response: Response;
     try {
-      response = await send();
-      /* Some open models do not support JSON mode: retry once as plain text. */
-      if (response.status === 400 && options.json) {
+      response = await attempt(url, headers, body, startMs, deadline);
+      /* Some models reject JSON mode or turning reasoning off: retry once without them. */
+      if (response.status === 400 && (body.response_format || body.reasoning)) {
         delete body.response_format;
-        response = await send();
+        delete body.reasoning;
+        response = await attempt(url, headers, body, startMs, deadline);
       }
     } catch (error) {
-      const timedOut = error instanceof Error && error.name === "TimeoutError";
-      throw new AiError(timedOut ? "The AI took too long to respond. Please try again." : "Could not reach the AI provider. Please try again.", 504);
+      const slow = error instanceof Error && error.name === "TimeoutError";
+      console.error(`AI provider ${slow ? "too slow" : "unreachable"} (model ${model})`);
+      if (slow) {
+        timedOut = true;
+        coolingUntil.set(model, Date.now() + COOLDOWN_MS);
+      }
+      lastStatus = 504;
+      continue;
     }
     if (response.ok) return response;
 
     lastStatus = response.status;
     console.error(`AI provider error (model ${model}):`, response.status, (await response.text().catch(() => "")).slice(0, 300));
-    const hasNext = index < models.length - 1 && Date.now() < deadline - 5_000;
-    if (!hasNext || !TRY_NEXT_MODEL.has(response.status)) break;
+    if (response.status === 429) coolingUntil.set(model, Date.now() + COOLDOWN_MS);
+    if (!TRY_NEXT_MODEL.has(response.status)) break;
+  }
+  if (lastStatus === 504) {
+    throw new AiError(timedOut ? "The AI took too long to respond. Please try again." : "Could not reach the AI provider. Please try again.", 504);
   }
   throw new AiError(explain(lastStatus), lastStatus === 429 ? 429 : 502);
 }
 
+/**
+ * Full answer as one string. Streams under the hood so a model that is slow to
+ * start can be skipped quickly without cutting off long answers.
+ */
 export async function complete(options: CompletionOptions): Promise<string> {
-  const response = await request(options, false);
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  const text = data.choices?.[0]?.message?.content;
-  if (typeof text !== "string" || !text.trim()) throw new AiError("The AI returned an empty answer. Please try again.");
+  const stream = await streamCompletion(options, async () => undefined);
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+    }
+  } catch (error) {
+    const slow = error instanceof Error && error.name === "TimeoutError";
+    throw new AiError(slow ? "The AI took too long to respond. Please try again." : "The AI connection dropped. Please try again.", 504);
+  }
+  if (!text.trim()) throw new AiError("The AI returned an empty answer. Please try again.");
   return text;
 }
 
