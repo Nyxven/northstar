@@ -218,7 +218,10 @@ async function request(options: CompletionOptions, stream: boolean) {
       lastStatus = 504;
       continue;
     }
-    if (response.ok) return response;
+    if (response.ok) {
+      console.info(`AI answering with ${model} after ${Date.now() - (deadline - (options.timeoutMs ?? 50_000))} ms`);
+      return response;
+    }
 
     lastStatus = response.status;
     console.error(`AI provider error (model ${model}):`, response.status, (await response.text().catch(() => "")).slice(0, 300));
@@ -236,7 +239,10 @@ async function request(options: CompletionOptions, stream: boolean) {
  * start can be skipped quickly without cutting off long answers.
  */
 export async function complete(options: CompletionOptions): Promise<string> {
-  const stream = await streamCompletion(options, async () => undefined);
+  const started = Date.now();
+  const stream = await streamCompletion(options, async (full) => {
+    console.info(`AI finished: ${full.length} characters in ${Date.now() - started} ms`);
+  });
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   let text = "";
@@ -352,6 +358,7 @@ export async function generateJson<S extends z.ZodType>(
     } catch {
       lastProblem = "it was not valid JSON";
     }
+    console.warn(`AI JSON attempt ${attempt + 1} unusable: ${lastProblem}`);
   }
   throw new AiError("The AI could not produce a usable result this time. Please try again, or shorten the material.");
 }
