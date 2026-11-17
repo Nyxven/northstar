@@ -19,6 +19,20 @@ Last updated: 2026-11-18. Read this first, then [CONTEXT.md](CONTEXT.md) (archit
   - Two have not finished onboarding yet. Their placeholder name was cleared, so they choose a name on first sign-in.
 - **Greeting:** a display name of exactly "Felicity" is greeted as "Feli :)" (`greetingName` in `lib/constants.ts`).
 
+## Brand
+
+- **Icon:** an eight-point north star (longest ray points north) glowing on a night-sky gradient.
+  - Sources: `app/icon.svg` (favicon), `public/northstar.svg`, `lib/brand-icon.tsx` (PNG app icons and the Apple icon)
+    and `STAR_PATH` in `components/ui/logo.tsx` (in-app mark).
+  - After changing icons, bump `VERSION` in `public/sw.js` so installed apps refresh their cached copy.
+- **Mascot:** Lumi, an original star spirit (`components/ui/mascot.tsx`), with moods `idle`, `thinking`, `happy` and
+  `oops`. It appears as the assistant's avatar and in onboarding.
+  - The owner asked for Marshadow, but that character belongs to Nintendo, Game Freak and The Pokémon Company and
+    can't be used, so Lumi is original. Don't swap in licensed characters.
+- **Assistant answers:** `components/assistant/markdown.tsx` renders callouts (`> **Tip:**`, `> **Watch out:**`,
+  `> **Remember:**`, `> **Try it:**`), formula cards (a line that is only `inline code`), tables, numbered step badges
+  and code blocks with copy buttons. The assistant prompt in `app/api/assistant/route.ts` tells the model to use them.
+
 ## Infrastructure (IDs only)
 
 | Service | What | IDs |
