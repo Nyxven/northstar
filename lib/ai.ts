@@ -110,6 +110,15 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
     controller.abort(reason);
     reader?.cancel(reason).catch(() => undefined);
   };
+  /*
+   * Next.js wraps the server's fetch, and an abort signal alone did not reliably
+   * stop it there. Every wait below is therefore raced against this promise,
+   * which settles as soon as a timer fires, whatever fetch does.
+   */
+  const aborted = new Promise<never>((_, reject) => {
+    controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
+  });
+  aborted.catch(() => undefined);
   const startTimer = setTimeout(() => stop("Model too slow to start"), startMs);
   const deadlineTimer = setTimeout(() => stop("AI deadline reached"), Math.max(1_000, deadline - Date.now()));
   const release = () => {
@@ -118,7 +127,10 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
   };
 
   try {
-    const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: controller.signal });
+    const response = await Promise.race([
+      fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: controller.signal, cache: "no-store" }),
+      aborted,
+    ]);
     if (!response.ok || !body.stream || !response.body) {
       release();
       return response;
@@ -129,7 +141,7 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
     const decoder = new TextDecoder();
     let seen = "";
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await Promise.race([reader.read(), aborted]);
       if (controller.signal.aborted) throw controller.signal.reason;
       if (done) break;
       buffered.push(value);
@@ -145,7 +157,7 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
         const next = buffered.shift();
         if (next) return out.enqueue(next);
         try {
-          const { done, value } = await source.read();
+          const { done, value } = await Promise.race([source.read(), aborted]);
           if (controller.signal.aborted) throw controller.signal.reason;
           if (done) {
             release();
