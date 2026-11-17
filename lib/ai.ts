@@ -87,7 +87,6 @@ type CompletionOptions = {
   messages: ChatMessage[];
   temperature?: number;
   maxTokens?: number;
-  json?: boolean;
   timeoutMs?: number;
 };
 
@@ -105,7 +104,10 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
    */
   const controller = new AbortController();
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let chunks = 0;
   const stop = (message: string) => {
+    if (controller.signal.aborted) return;
+    console.warn(`AI stopped (${body.model}): ${message} after ${chunks} chunks`);
     const reason = new DOMException(message, "TimeoutError");
     controller.abort(reason);
     reader?.cancel(reason).catch(() => undefined);
@@ -142,8 +144,10 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
     let seen = "";
     for (;;) {
       const { done, value } = await Promise.race([reader.read(), aborted]);
+      if (Date.now() > deadline) stop("AI deadline reached");
       if (controller.signal.aborted) throw controller.signal.reason;
       if (done) break;
+      chunks++;
       buffered.push(value);
       seen += decoder.decode(value, { stream: true });
       if (/"content"\s*:\s*"(?:[^"\\]|\\.)+"/.test(seen)) break;
@@ -158,11 +162,14 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
         if (next) return out.enqueue(next);
         try {
           const { done, value } = await Promise.race([source.read(), aborted]);
+          /* Also checked per chunk, so a fast endless stream stops even if a timer is late. */
+          if (Date.now() > deadline) stop("AI deadline reached");
           if (controller.signal.aborted) throw controller.signal.reason;
           if (done) {
             release();
             out.close();
           } else {
+            chunks++;
             out.enqueue(value);
           }
         } catch (error) {
@@ -201,7 +208,11 @@ async function request(options: CompletionOptions, stream: boolean) {
       max_tokens: options.maxTokens ?? 1800,
       stream,
     };
-    if (options.json) body.response_format = { type: "json_object" };
+    /*
+     * Strict JSON mode is deliberately not requested: with some models it pads
+     * the answer with endless whitespace until max_tokens. The prompt asks for
+     * JSON only and extractJson() copes with stray fences or text.
+     */
     if (openRouter) {
       /* No hidden "thinking": answers start immediately and tokens are not spent on it. */
       body.reasoning = { enabled: false };
@@ -214,9 +225,8 @@ async function request(options: CompletionOptions, stream: boolean) {
     let response: Response;
     try {
       response = await attempt(url, headers, body, startMs, deadline);
-      /* Some models reject JSON mode or turning reasoning off: retry once without them. */
-      if (response.status === 400 && (body.response_format || body.reasoning)) {
-        delete body.response_format;
+      /* Some models reject turning reasoning off: retry once without it. */
+      if (response.status === 400 && body.reasoning) {
         delete body.reasoning;
         response = await attempt(url, headers, body, startMs, deadline);
       }
@@ -361,7 +371,6 @@ export async function generateJson<S extends z.ZodType>(
       temperature: options.temperature ?? 0.3,
       maxTokens: options.maxTokens ?? 3000,
       timeoutMs: options.timeoutMs,
-      json: true,
     });
     try {
       const parsed = schema.safeParse(extractJson(text));
