@@ -11,9 +11,15 @@ Last updated: 2026-11-17. Keep this file current when architecture, schema or in
   wrapped by `AppShell` and `TimerProvider`). `app/page.tsx` is the public landing page.
 - **`proxy.ts`** (Next 16's middleware) only redirects based on a valid session cookie. It is not the security
   boundary: `lib/auth/guard.ts` re-checks the user in the database on every request.
-- **API routes** exist only where server actions do not fit: streaming chat (`/api/assistant`), file upload tokens and
-  owner-checked downloads (`/api/documents/*`), PDF text extraction (`/api/ai/extract`), the cron job
-  (`/api/cron/daily`), and generated icons (`/icons/[size]`).
+- **API routes** exist only where server actions do not fit: streaming chat (`/api/assistant`), AI generation
+  (`/api/ai/[task]`: quiz, flashcards, explain, updates; same `authed()` functions as the actions, called from the
+  client via `runAiTask()` in `lib/ai-task.ts`, with a 300 s limit), file upload tokens and owner-checked downloads
+  (`/api/documents/*`), PDF text extraction (`/api/ai/extract`), the cron job (`/api/cron/daily`), and generated icons
+  (`/icons/[size]`).
+- **AI streaming (`lib/ai.ts`):** a `ReadableStream` `pull()` must enqueue something or keep reading; returning empty
+  after a keep-alive or partial line leaves the reader waiting forever (the cause of the November 2026 hangs). Timeouts
+  are plain timers raced against every read, a stall (12 s without text) moves to the next model, and answers are
+  capped at 100k characters. `scripts/` has no test for this yet; the scenarios were checked against a local mock.
 - **Design system:** CSS tokens in `app/globals.css` (dark default, full light theme), primitives in `components/ui`.
   Theme preference is stored in `localStorage`; an inline script applies it before paint (system theme on first visit).
 
