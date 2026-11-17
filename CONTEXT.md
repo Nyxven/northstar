@@ -1,6 +1,6 @@
 # Northstar: technical context
 
-Last updated: 2026-11-17. Keep this file current when architecture, schema or integrations change.
+Last updated: 2026-11-18. New here? Start with [HANDOFF.md](HANDOFF.md). Keep this file current when architecture, schema or integrations change.
 
 ## Architecture
 
@@ -19,7 +19,7 @@ Last updated: 2026-11-17. Keep this file current when architecture, schema or in
 - **AI streaming (`lib/ai.ts`):** a `ReadableStream` `pull()` must enqueue something or keep reading; returning empty
   after a keep-alive or partial line leaves the reader waiting forever (the cause of the November 2026 hangs). Timeouts
   are plain timers raced against every read, a stall (12 s without text) moves to the next model, and answers are
-  capped at 100k characters. `scripts/` has no test for this yet; the scenarios were checked against a local mock.
+  capped at 100k characters. `npm run test:ai` (`scripts/test-ai.mts`) checks all of this offline against a fake provider.
 - **Design system:** CSS tokens in `app/globals.css` (dark default, full light theme), primitives in `components/ui`.
   Theme preference is stored in `localStorage`; an inline script applies it before paint (system theme on first visit).
 
@@ -89,12 +89,12 @@ See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. O
 
 ## Integrations and their status
 
-| Integration | Status (2026-11-17) |
+| Integration | Status (2026-11-18) |
 | --- | --- |
 | Neon Postgres | Connected. Development and `rebuild` previews use branch `dev-rebuild` (`br-curly-violet-b31w5zmp`) via a branch-scoped preview `DATABASE_URL`. Production branch untouched. |
 | Vercel project `northstar` (team GabAI) | Exists with `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, `AI_*`, `TAVILY_API_KEY` set for production and preview. Values not read. |
 | Vercel Blob (private) | Store `northstar-documents` (`store_Oe4Qzh8hrDsoJuBk`, sin1, private) connected; `BLOB_READ_WRITE_TOKEN` set for all environments. Tested on the preview: upload, owner-checked download and text extraction work; direct storage access returns 403. |
-| AI provider (OpenRouter) | Key is valid. `AI_MODEL` = `google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,mistralai/mistral-small-3.2-24b-instruct,openai/gpt-oss-120b`. The free Gemma models are served by Google AI Studio, which is often rate-limited upstream (on 2026-11-17 even paid Gemini Flash Lite was), so the paid fallbacks deliberately run on other providers. `lib/ai.ts` gives each model 15 s to start answering, skips rate-limited or stalled models for 60 s, disables hidden reasoning, and asks OpenRouter for the lowest-latency provider. The owner caps OpenRouter spend at $2. |
+| AI provider (OpenRouter) | Key is valid. `AI_MODEL` = `google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,mistralai/mistral-small-3.2-24b-instruct,openai/gpt-oss-120b`. The free Gemma models are served by Google AI Studio, which is often rate-limited upstream (on 2026-11-17 even paid Gemini Flash Lite was), so the paid fallbacks deliberately run on other providers. `lib/ai.ts` gives each model 15 s to start answering, skips rate-limited or stalled models for 60 s, disables hidden reasoning, and asks OpenRouter for the highest-throughput provider. Verified on the preview on 2026-11-18: assistant first text in about 2 s, a 10-question quiz in about 10 s, 8 flashcards in about 3 s. The owner caps OpenRouter spend at $2. |
 | Tavily | Working on the preview: a manual check searched 10 official sources and found 35 candidates. Without AI, a keyword filter (`lib/monitor-filter.ts`) decides relevance. |
 | Resend email | Not configured. Password reset by email and digests are disabled with a clear message. |
 
@@ -114,8 +114,9 @@ See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. O
 
 1. Ensure the Vercel env vars above exist (production and preview).
 2. Push to GitHub. Vercel builds with `npm run vercel-build` = migrations + `next build`.
-3. Migrations are additive. Note that preview and production share `DATABASE_URL`, so a preview build also migrates
-   the production database. To isolate previews, set a preview-only `DATABASE_URL` pointing at a Neon branch.
+3. Migrations are additive. Production builds migrate the production database; `rebuild` previews use a
+   branch-scoped `DATABASE_URL` for `dev-rebuild`. Previews of any other branch would fall back to the production
+   `DATABASE_URL`, so add a branch-scoped value before pushing a new long-lived branch.
 4. Functions run in `sin1` (Singapore), next to the Neon database (`vercel.json` `regions`).
 5. Cron: `vercel.json` schedules `/api/cron/daily` at 22:00 UTC (06:00 Philippine time). Change the schedule there.
 
@@ -131,8 +132,5 @@ implemented, type-checked, production-built, and smoke-tested locally against th
 
 ## Remaining / next steps
 
-- Create and connect a private Vercel Blob store, then test upload, preview, download and delete end to end.
-- Exercise the AI and Tavily keys in a deployed preview (generation, assistant streaming, monitor run).
-- Configure Resend (or another provider) if password-reset emails and digests are wanted.
-- Optional: per-environment `DATABASE_URL` so previews never touch production data.
-- Optional: automated tests (Playwright) for auth, isolation and the core flows.
+See "Open items" in [HANDOFF.md](HANDOFF.md): email (Resend), the Blob token's Vercel warning, optional key
+rotation, end-to-end tests, and the unmigrated single-user row from the first version.

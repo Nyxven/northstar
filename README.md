@@ -5,7 +5,7 @@ scholarships, documents, deadlines, tasks, review, flashcards, quizzes, an AI st
 official admissions updates.
 
 Built with Next.js 16 (App Router, server actions), TypeScript, Tailwind CSS 4, Drizzle ORM on Neon Postgres, Vercel
-Blob (private) and Vercel Cron. See [CONTEXT.md](CONTEXT.md) for architecture, schema and decisions.
+Blob (private) and Vercel Cron. See [HANDOFF.md](HANDOFF.md) for the current state and [CONTEXT.md](CONTEXT.md) for architecture, schema and decisions.
 
 ## Run locally
 
@@ -25,6 +25,7 @@ Use a Neon **branch** for local work, never the production branch.
 | `npm run dev` | Development server |
 | `npm run build` | Production build |
 | `npm run typecheck` | Strict TypeScript check |
+| `npm run test:ai` | Offline test of the AI client against a fake provider (no key needed) |
 | `npm run db:generate` | Generate a migration after editing `lib/db/schema.ts` |
 | `npm run db:migrate` | Apply pending migrations to `DATABASE_URL` |
 
