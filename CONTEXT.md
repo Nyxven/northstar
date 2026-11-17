@@ -86,7 +86,7 @@ See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. O
 | Neon Postgres | Connected. Development and `rebuild` previews use branch `dev-rebuild` (`br-curly-violet-b31w5zmp`) via a branch-scoped preview `DATABASE_URL`. Production branch untouched. |
 | Vercel project `northstar` (team GabAI) | Exists with `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, `AI_*`, `TAVILY_API_KEY` set for production and preview. Values not read. |
 | Vercel Blob (private) | Store `northstar-documents` (`store_Oe4Qzh8hrDsoJuBk`, sin1, private) connected; `BLOB_READ_WRITE_TOKEN` set for all environments. Tested on the preview: upload, owner-checked download and text extraction work; direct storage access returns 403. |
-| AI provider (OpenRouter) | Key is valid. OpenRouter retired `meta-llama/llama-3.3-70b-instruct:free` (production still points at it). The `rebuild` preview uses `google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free`; on 2026-11-17 both were rate-limited upstream on every attempt, so generation and the assistant have not yet produced output. A paid fallback (e.g. `openai/gpt-oss-120b`) appended to `AI_MODEL` would fix this. |
+| AI provider (OpenRouter) | Key is valid. OpenRouter retired `meta-llama/llama-3.3-70b-instruct:free` Production and the `rebuild` preview use `google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free`; on 2026-11-17 both were rate-limited upstream on every attempt, so generation and the assistant have not yet produced output. A paid fallback (e.g. `openai/gpt-oss-120b`) appended to `AI_MODEL` would fix this. |
 | Tavily | Working on the preview: a manual check searched 10 official sources and found 35 candidates. Without AI, a keyword filter (`lib/monitor-filter.ts`) decides relevance. |
 | Resend email | Not configured. Password reset by email and digests are disabled with a clear message. |
 
@@ -112,6 +112,11 @@ See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. O
 5. Cron: `vercel.json` schedules `/api/cron/daily` at 22:00 UTC (06:00 Philippine time). Change the schedule there.
 
 ## Completed
+
+**Live since 2026-11-17** at https://northstar-tracker.vercel.app (`main`, region sin1). Production migrations are
+applied; the 3 legacy accounts were copied into `users`/`profiles`; legacy tables are untouched. Backups: Neon branches
+`backup-pre-rebuild-2026-11-17` and `backup-before-go-live-2026-11-17` (`br-patient-pond-b3vvzvo7`). To roll back,
+promote the previous Vercel deployment `dpl_3QTfA3i5xx4jukXCzUJ266s3H1nJ` (the old code ignores the new tables).
 
 Phases 0 to 5 (audit and backup; foundation; admissions; study tools; AI and monitoring; PWA and polish) are
 implemented, type-checked, production-built, and smoke-tested locally against the `dev-rebuild` database branch.
