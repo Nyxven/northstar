@@ -85,9 +85,9 @@ See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. O
 | --- | --- |
 | Neon Postgres | Connected. Development and `rebuild` previews use branch `dev-rebuild` (`br-curly-violet-b31w5zmp`) via a branch-scoped preview `DATABASE_URL`. Production branch untouched. |
 | Vercel project `northstar` (team GabAI) | Exists with `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, `AI_*`, `TAVILY_API_KEY` set for production and preview. Values not read. |
-| Vercel Blob (private) | Store `northstar-documents` (`store_Oe4Qzh8hrDsoJuBk`, sin1, private) connected; `BLOB_READ_WRITE_TOKEN` set for all environments. Upload flow not yet exercised on a deployment. |
-| AI provider (OpenAI-compatible) | Code complete; key exists in Vercel but has not been exercised by this version. |
-| Tavily | Code complete; key exists in Vercel, untested by this version (uses `Authorization: Bearer`). |
+| Vercel Blob (private) | Store `northstar-documents` (`store_Oe4Qzh8hrDsoJuBk`, sin1, private) connected; `BLOB_READ_WRITE_TOKEN` set for all environments. Tested on the preview: upload, owner-checked download and text extraction work; direct storage access returns 403. |
+| AI provider (OpenRouter) | Key is valid. OpenRouter retired `meta-llama/llama-3.3-70b-instruct:free` (production still points at it). The `rebuild` preview uses `google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free`; on 2026-11-17 both were rate-limited upstream on every attempt, so generation and the assistant have not yet produced output. A paid fallback (e.g. `openai/gpt-oss-120b`) appended to `AI_MODEL` would fix this. |
+| Tavily | Working on the preview: a manual check searched 10 official sources and found 35 candidates. Without AI, a keyword filter (`lib/monitor-filter.ts`) decides relevance. |
 | Resend email | Not configured. Password reset by email and digests are disabled with a clear message. |
 
 ## Admissions monitoring: decisions
