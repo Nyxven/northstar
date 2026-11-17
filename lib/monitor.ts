@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { announcements, monitorRuns, type MonitorStats } from "@/lib/db/schema";
 import { env } from "@/lib/env";
 import { looksLikeAnnouncement } from "@/lib/monitor-filter";
+import { timeoutSignal } from "@/lib/utils";
 
 /**
  * Admissions and scholarship updates monitor.
@@ -99,9 +100,20 @@ function looksLikeNoise(c: Candidate) {
   );
 }
 
-async function tavilySearch(query: string, options: { domains?: string[]; topic?: "general" | "news"; days?: number; max?: number }) {
+type SearchOptions = { domains?: string[]; topic?: "general" | "news"; days?: number; max?: number };
+
+async function tavilySearch(query: string, options: SearchOptions) {
   const key = env().TAVILY_API_KEY;
   if (!key) throw new Error("TAVILY_API_KEY is not set");
+  const timeout = timeoutSignal(15_000);
+  try {
+    return await tavilyRequest(key, query, options, timeout.signal);
+  } finally {
+    timeout.clear();
+  }
+}
+
+async function tavilyRequest(key: string, query: string, options: SearchOptions, signal: AbortSignal) {
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
@@ -114,7 +126,7 @@ async function tavilySearch(query: string, options: { domains?: string[]; topic?
       include_domains: options.domains,
       include_raw_content: false,
     }),
-    signal: AbortSignal.timeout(15_000),
+    signal,
   });
   if (!response.ok) throw new Error(`Tavily returned ${response.status}`);
   const data = (await response.json()) as { results?: { url?: string; title?: string; content?: string; published_date?: string }[] };

@@ -97,32 +97,77 @@ type CompletionOptions = {
  * model that accepts the request and then stalls is also skipped.
  */
 async function attempt(url: string, headers: Record<string, string>, body: Record<string, unknown>, startMs: number, deadline: number) {
-  const starter = new AbortController();
-  const timer = setTimeout(() => starter.abort(new DOMException("Model too slow to start", "TimeoutError")), startMs);
-  const signal = AbortSignal.any([starter.signal, AbortSignal.timeout(Math.max(1_000, deadline - Date.now()))]);
+  /*
+   * Plain timers on one AbortController, deliberately not AbortSignal.timeout()
+   * or AbortSignal.any(): those signals can be garbage-collected mid-request in
+   * a long-lived server and then never fire, which left requests hanging until
+   * the platform killed them. The timers keep the controller alive.
+   */
+  const controller = new AbortController();
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  const stop = (message: string) => {
+    const reason = new DOMException(message, "TimeoutError");
+    controller.abort(reason);
+    reader?.cancel(reason).catch(() => undefined);
+  };
+  const startTimer = setTimeout(() => stop("Model too slow to start"), startMs);
+  const deadlineTimer = setTimeout(() => stop("AI deadline reached"), Math.max(1_000, deadline - Date.now()));
+  const release = () => {
+    clearTimeout(startTimer);
+    clearTimeout(deadlineTimer);
+  };
+
   try {
-    const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal });
+    const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: controller.signal });
     if (!response.ok || !body.stream || !response.body) {
-      clearTimeout(timer);
+      release();
       return response;
     }
     /* Wait for the first real text before committing to this model. */
-    const [probe, rest] = response.body.tee();
-    const reader = probe.getReader();
+    reader = response.body.getReader();
+    const buffered: Uint8Array[] = [];
     const decoder = new TextDecoder();
     let seen = "";
     for (;;) {
       const { done, value } = await reader.read();
+      if (controller.signal.aborted) throw controller.signal.reason;
       if (done) break;
+      buffered.push(value);
       seen += decoder.decode(value, { stream: true });
       if (/"content"\s*:\s*"(?:[^"\\]|\\.)+"/.test(seen)) break;
     }
-    clearTimeout(timer);
-    reader.cancel().catch(() => undefined);
+    clearTimeout(startTimer);
+
+    /* Replay what was read, then continue the same stream; the deadline timer stays armed. */
+    const source = reader;
+    const rest = new ReadableStream<Uint8Array>({
+      async pull(out) {
+        const next = buffered.shift();
+        if (next) return out.enqueue(next);
+        try {
+          const { done, value } = await source.read();
+          if (controller.signal.aborted) throw controller.signal.reason;
+          if (done) {
+            release();
+            out.close();
+          } else {
+            out.enqueue(value);
+          }
+        } catch (error) {
+          release();
+          out.error(error);
+        }
+      },
+      cancel(reason) {
+        release();
+        return source.cancel(reason);
+      },
+    });
     return new Response(rest, { status: response.status, headers: response.headers });
   } catch (error) {
-    clearTimeout(timer);
-    throw error;
+    release();
+    reader?.cancel().catch(() => undefined);
+    throw controller.signal.aborted ? controller.signal.reason : error;
   }
 }
 
