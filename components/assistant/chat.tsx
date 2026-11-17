@@ -185,7 +185,7 @@ export function AssistantChat({
             <p className="text-[11px] text-faint">{streaming ? `${MASCOT_NAME} is writing…` : `${MASCOT_NAME}, your study buddy`}</p>
           </div>
           {documents.length > 0 ? (
-            <Select value={documentId} onChange={(e) => setDocumentId(e.target.value)} aria-label="Use one of your documents" className="w-44 [&_select]:h-8 [&_select]:text-xs">
+            <Select value={documentId} onChange={(e) => setDocumentId(e.target.value)} aria-label="Use one of your documents" className="w-32 shrink-0 sm:w-44 [&_select]:h-8 [&_select]:text-xs">
               <option value="">No document</option>
               {documents.map((d) => (
                 <option key={d.id} value={d.id}>
