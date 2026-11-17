@@ -1,5 +1,6 @@
 import "server-only";
 import { env, integrations } from "@/lib/env";
+import { timeoutSignal } from "@/lib/utils";
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
@@ -27,17 +28,20 @@ export async function sendEmail(input: {
   const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:480px;margin:0 auto;padding:28px 20px"><p style="margin:0 0 20px;font-weight:700;color:#0e1930;font-size:16px">Northstar</p><h1 style="margin:0 0 14px;color:#0e1930;font-size:20px">${escapeHtml(input.heading)}</h1>${body}${button}</div>`;
   const text = [input.heading, "", ...input.lines, input.action ? `${input.action.label}: ${input.action.url}` : ""].join("\n");
 
+  const timeout = timeoutSignal(10_000);
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${e.RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: e.EMAIL_FROM, to: [input.to], subject: input.subject, html, text }),
-      signal: AbortSignal.timeout(10_000),
+      signal: timeout.signal,
     });
     if (!response.ok) console.error("Email provider rejected the message:", response.status);
     return response.ok;
   } catch (error) {
     console.error("Email could not be sent:", error);
     return false;
+  } finally {
+    timeout.clear();
   }
 }

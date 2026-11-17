@@ -22,6 +22,17 @@ export function plural(n: number, word: string, pluralWord = `${word}s`) {
   return `${n} ${n === 1 ? word : pluralWord}`;
 }
 
+/**
+ * An abort signal that fires after `ms`, driven by a plain timer. Prefer this
+ * to AbortSignal.timeout(), whose signal can be garbage-collected in a
+ * long-lived server and then never fire. Call `clear()` once finished.
+ */
+export function timeoutSignal(ms: number) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException("Request timed out", "TimeoutError")), ms);
+  return { signal: controller.signal, clear: () => clearTimeout(timer) };
+}
+
 /** Only http(s) links are ever stored or rendered as hrefs. */
 export function safeHttpUrl(value: string | null | undefined): string | null {
   if (!value) return null;

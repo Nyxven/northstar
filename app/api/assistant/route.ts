@@ -2,7 +2,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ActionError } from "@/lib/action";
-import { AI_NOT_CONFIGURED, AiError, aiReady, streamCompletion, type ChatMessage } from "@/lib/ai";
+import { AI_NOT_CONFIGURED, AiError, PLAIN_MATH_RULE, aiReady, streamCompletion, type ChatMessage } from "@/lib/ai";
 import { getUser } from "@/lib/auth/guard";
 import { formatDate } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -31,6 +31,7 @@ function systemPrompt(context: string, today: string) {
     "- Never state specific admission or scholarship deadlines, fees, slots, cut-off scores or requirements as fact. These change every year. Explain what is typical if helpful, label it as general, and tell the student to confirm on the official website or in Northstar's Updates page, which links to sources.",
     "- When the student shares a document, base answers on it and say when something is not in it.",
     "Keep answers focused. Use Markdown for lists, bold key terms sparingly, and code blocks only for code.",
+    PLAIN_MATH_RULE,
   ].join("\n");
 }
 
