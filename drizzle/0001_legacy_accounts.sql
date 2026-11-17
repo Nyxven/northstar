@@ -12,7 +12,8 @@ BEGIN
     ON CONFLICT DO NOTHING;
 
     INSERT INTO profiles (user_id, display_name)
-    SELECT u.id, initcap(coalesce(nullif(trim(l.display_name), ''), ''))
+    -- The legacy display name was a shared placeholder, so it is not copied.
+    SELECT u.id, ''
     FROM northstar_users l
     JOIN users u ON u.email = lower(l.email)
     ON CONFLICT DO NOTHING;

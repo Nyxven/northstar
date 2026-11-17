@@ -47,7 +47,9 @@ so every query in `lib/` and `lib/actions/` filters by `user_id = <session user>
 
 **Legacy data:** the first version's tables (`northstar_users`, `northstar_state`, `northstar_files`,
 `northstar_updates`) are left untouched. Migration `0001_legacy_accounts.sql` copies legacy accounts into `users`
-with the same password hashes, so they can still sign in (they go through onboarding). The legacy single-user
+with the same password hashes, so they can still sign in (they go through onboarding). The legacy display name was a
+placeholder ("felicity") on every account, so it is not carried over (`0003_clear_legacy_names.sql` clears it for
+migrated accounts that had not finished onboarding). The legacy single-user
 `northstar_state` row (id `owner`, no user) was not migrated because it belongs to no account. A full copy of the
 production database before the rebuild is on Neon branch `backup-pre-rebuild-2026-11-17` (`br-purple-bread-b3jtva6l`).
 
@@ -86,7 +88,7 @@ See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. O
 | Neon Postgres | Connected. Development and `rebuild` previews use branch `dev-rebuild` (`br-curly-violet-b31w5zmp`) via a branch-scoped preview `DATABASE_URL`. Production branch untouched. |
 | Vercel project `northstar` (team GabAI) | Exists with `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, `AI_*`, `TAVILY_API_KEY` set for production and preview. Values not read. |
 | Vercel Blob (private) | Store `northstar-documents` (`store_Oe4Qzh8hrDsoJuBk`, sin1, private) connected; `BLOB_READ_WRITE_TOKEN` set for all environments. Tested on the preview: upload, owner-checked download and text extraction work; direct storage access returns 403. |
-| AI provider (OpenRouter) | Key is valid. OpenRouter retired `meta-llama/llama-3.3-70b-instruct:free` Production and the `rebuild` preview use `google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free`; on 2026-11-17 both were rate-limited upstream on every attempt, so generation and the assistant have not yet produced output. A paid fallback (e.g. `openai/gpt-oss-120b`) appended to `AI_MODEL` would fix this. |
+| AI provider (OpenRouter) | Key is valid. `AI_MODEL` = `google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,google/gemma-4-26b-a4b-it`: the free models are often rate-limited upstream, so the paid Gemma 4 26B (about $0.09/M input, $0.30/M output) is the last fallback. The owner caps OpenRouter spend at $2. |
 | Tavily | Working on the preview: a manual check searched 10 official sources and found 35 candidates. Without AI, a keyword filter (`lib/monitor-filter.ts`) decides relevance. |
 | Resend email | Not configured. Password reset by email and digests are disabled with a clear message. |
 
