@@ -10,6 +10,10 @@ import { appUrl, env, integrations } from "@/lib/env";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
+/** Northstar renders plain Markdown without a maths engine, so LaTeX would show as raw code. */
+export const PLAIN_MATH_RULE =
+  "Write maths in plain text with Unicode symbols, never LaTeX: for example f(x) = x³ → f′(x) = 3x², √x, π, ≤, ×, ÷, and fractions like (x + 1)/2. Do not use \\( \\), \\[ \\], $ or $$ delimiters.";
+
 export class AiError extends Error {
   constructor(
     message: string,
@@ -278,7 +282,10 @@ export async function generateJson<S extends z.ZodType>(
   options: { system: string; prompt: string; temperature?: number; maxTokens?: number; timeoutMs?: number },
 ): Promise<z.infer<S>> {
   const messages: ChatMessage[] = [
-    { role: "system", content: `${options.system}\n\nRespond with a single valid JSON object and nothing else. No markdown fences, no commentary.` },
+    {
+      role: "system",
+      content: `${options.system}\n\n${PLAIN_MATH_RULE}\n\nRespond with a single valid JSON object and nothing else. No markdown fences, no commentary.`,
+    },
     { role: "user", content: options.prompt },
   ];
   let lastProblem = "";
