@@ -8,6 +8,7 @@ import { isYmd, todayIn } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { announcements, monitorRuns, type MonitorStats } from "@/lib/db/schema";
 import { env } from "@/lib/env";
+import { looksLikeAnnouncement } from "@/lib/monitor-filter";
 
 /**
  * Admissions and scholarship updates monitor.
@@ -305,7 +306,8 @@ export async function runMonitor(trigger: "cron" | "manual"): Promise<MonitorSta
                 deadline: deadlineOk ? extracted.deadline : null,
                 deadlineEvidence: deadlineOk ? extracted.deadlineEvidence : null,
               };
-            } else if (row.category === "other") {
+            } else if (!looksLikeAnnouncement(c)) {
+              /* Without the AI's relevance check, only keep pages that read like an admissions or scholarship announcement. */
               stats.skipped++;
               return;
             }
