@@ -288,3 +288,12 @@ export function formatClock(ms: number) {
   const seconds = Math.ceil(ms / 1000);
   return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
+
+/** Call before signing out so a running timer never carries over to the next account on this device. */
+export function clearTimerStorage() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}

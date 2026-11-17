@@ -26,7 +26,7 @@ import { markAllNotificationsRead, markNotificationRead } from "@/lib/actions/no
 import { greetingName } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { TaskDialog, type TaskFormContext } from "@/components/tasks/task-dialog";
-import { formatClock, useTimer } from "@/components/timer/provider";
+import { clearTimerStorage, formatClock, useTimer } from "@/components/timer/provider";
 import { buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Logo } from "@/components/ui/logo";
@@ -34,6 +34,11 @@ import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { InstallPrompt } from "./install-prompt";
 import { MOBILE_TABS, NAV, SECONDARY_NAV, isActive, type NavItem } from "./nav";
 import { ThemeToggle } from "./theme";
+
+function signOut() {
+  clearTimerStorage();
+  void logout();
+}
 
 export type ShellNotification = {
   id: string;
@@ -250,7 +255,7 @@ function UserMenu({ name, email }: { name: string; email: string }) {
         Settings
       </MenuItem>
       <MenuSeparator />
-      <MenuItem icon={<LogOut />} onSelect={() => void logout()}>
+      <MenuItem icon={<LogOut />} onSelect={() => signOut()}>
         Sign out
       </MenuItem>
     </Menu>
@@ -362,7 +367,7 @@ export function AppShell({
             ))}
             <button
               type="button"
-              onClick={() => void logout()}
+              onClick={() => signOut()}
               className="flex h-9 w-full items-center gap-3 rounded-[10px] px-3 text-[13.5px] text-muted hover:bg-hover hover:text-fg"
             >
               <LogOut className="size-[17px] text-faint" strokeWidth={1.9} />

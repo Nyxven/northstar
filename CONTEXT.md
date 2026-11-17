@@ -1,0 +1,124 @@
+# Northstar: technical context
+
+Last updated: 2026-11-17. Keep this file current when architecture, schema or integrations change.
+
+## Architecture
+
+- **Next.js 16 App Router**, React 19, server components for every page. Mutations are **server actions**
+  (`lib/actions/*`) wrapped in `authed()` (`lib/action.ts`), which re-reads the session, validates input with zod,
+  and returns `{ ok, data | error }` instead of throwing.
+- **Route groups:** `app/(auth)` (login, signup, password reset), `app/onboarding`, `app/(app)` (the signed-in app,
+  wrapped by `AppShell` and `TimerProvider`). `app/page.tsx` is the public landing page.
+- **`proxy.ts`** (Next 16's middleware) only redirects based on a valid session cookie. It is not the security
+  boundary: `lib/auth/guard.ts` re-checks the user in the database on every request.
+- **API routes** exist only where server actions do not fit: streaming chat (`/api/assistant`), file upload tokens and
+  owner-checked downloads (`/api/documents/*`), PDF text extraction (`/api/ai/extract`), the cron job
+  (`/api/cron/daily`), and generated icons (`/icons/[size]`).
+- **Design system:** CSS tokens in `app/globals.css` (dark default, full light theme), primitives in `components/ui`.
+  Theme preference is stored in `localStorage`; an inline script applies it before paint (system theme on first visit).
+
+## Stack
+
+Next.js 16.4, React 19.3, TypeScript 5.9 (strict, `noUncheckedIndexedAccess`), Tailwind CSS 4, Radix primitives
+(`radix-ui`), lucide icons, Drizzle ORM 0.45 + `@neondatabase/serverless` (HTTP driver), zod 4, jose (JWT sessions),
+`@vercel/blob` (private store), unpdf (PDF text). Fonts: Geist (UI) and Instrument Serif (accents).
+
+## Database (Neon Postgres, project `northstar` / `bold-art-96623567`)
+
+Schema in `lib/db/schema.ts`, SQL migrations in `drizzle/`, applied by `scripts/migrate.ts` (runs in `vercel-build`).
+
+| Table | Purpose |
+| --- | --- |
+| `users`, `profiles` | Account and preferences (one profile row per user: onboarding answers, timezone, goals, Pomodoro and notification settings, custom statuses) |
+| `password_reset_tokens`, `rate_limits` | Hashed one-time reset tokens; fixed-window counters |
+| `applications` | Colleges, CETs, scholarships and other opportunities (`category`); scholarship fields nullable |
+| `requirements` | Checklist items per application, with status and optional linked document |
+| `documents` | Metadata for files in private Blob storage; `uploaded_at` set only after the upload is confirmed |
+| `tasks`, `calendar_events` | To-dos (with recurrence) and user-created calendar entries |
+| `study_subjects`, `study_topics`, `study_sessions` | Review structure and time log. `local_date` is the student's own calendar day |
+| `flashcard_decks`, `flashcards`, `flashcard_reviews` | Decks, cards with SM-2 state, review history |
+| `quizzes`, `quiz_questions`, `quiz_attempts` | Generated quizzes, answer keys (server only), graded attempts |
+| `ai_conversations`, `ai_messages` | Assistant chat history |
+| `announcements`, `saved_announcements`, `monitor_runs` | Shared updates feed, per-user read/saved state, run log |
+| `notifications` | In-app reminders, unique per `(user_id, dedupe_key)` |
+
+Every user-owned row has `user_id` with `ON DELETE CASCADE`. **Authorization:** Neon has no row-level security here,
+so every query in `lib/` and `lib/actions/` filters by `user_id = <session user>`. Keep it that way for new code.
+
+**Legacy data:** the first version's tables (`northstar_users`, `northstar_state`, `northstar_files`,
+`northstar_updates`) are left untouched. Migration `0001_legacy_accounts.sql` copies legacy accounts into `users`
+with the same password hashes, so they can still sign in (they go through onboarding). The legacy single-user
+`northstar_state` row (id `owner`, no user) was not migrated because it belongs to no account. A full copy of the
+production database before the rebuild is on Neon branch `backup-pre-rebuild-2026-11-17` (`br-purple-bread-b3jtva6l`).
+
+## Features (where to look)
+
+| Feature | Code |
+| --- | --- |
+| Auth, sessions, reset, password change, account deletion | `lib/auth/*`, `lib/actions/auth.ts`, `components/auth/forms.tsx` |
+| Onboarding (one question per page) | `components/onboarding/flow.tsx`, `completeOnboarding` in `lib/actions/profile.ts` |
+| Dashboard | `app/(app)/dashboard`, `lib/dashboard.ts` |
+| Applications, CETs, scholarships | `components/applications/*`, `lib/admissions.ts`, `lib/actions/applications.ts`, `lib/catalog.ts` |
+| Documents | `components/documents/manager.tsx`, `lib/actions/documents.ts`, `lib/storage.ts`, `app/api/documents/*` |
+| Calendar, tasks | `components/calendar/*`, `components/tasks/*`, `lib/planner.ts` |
+| Study tracker, streaks | `components/study/tracker.tsx`, `lib/study.ts` |
+| Pomodoro | `components/timer/*` (state persisted as an absolute end time in `localStorage`) |
+| Flashcards + spaced repetition | `components/flashcards/*`, `lib/srs.ts`, `lib/actions/flashcards.ts` |
+| Quizzes | `components/quizzes/*`, `lib/actions/quizzes.ts` |
+| AI assistant | `app/api/assistant/route.ts`, `components/assistant/*`, `lib/ai.ts` |
+| Updates monitor | `lib/monitor.ts`, `components/updates/feed.tsx`, `app/api/cron/daily/route.ts` |
+| Notifications | `lib/reminders.ts` (14d/7d/48h, idempotent), `components/shell/*` |
+| PWA | `app/manifest.ts`, `public/sw.js`, `app/icons/[size]`, `app/offline`, `components/shell/install-prompt.tsx` |
+
+**Streak rule:** a day counts at 10+ minutes; days not in the student's chosen study days never break a streak; today
+never breaks it until it ends. Colour scales cap at the daily goal so longer study is not rewarded visually.
+
+## Environment variables
+
+See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. Optional: `AI_API_KEY`, `AI_BASE_URL`,
+`AI_MODEL`, `TAVILY_API_KEY`, `MONITOR_SOURCES_PER_RUN`, `BLOB_READ_WRITE_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`,
+`NEXT_PUBLIC_APP_URL`. Validated lazily in `lib/env.ts`; `integrations()` reports which optional features are live.
+
+## Integrations and their status
+
+| Integration | Status (2026-11-17) |
+| --- | --- |
+| Neon Postgres | Connected. Development uses branch `dev-rebuild` (`br-curly-violet-b31w5zmp`). |
+| Vercel project `northstar` (team GabAI) | Exists with `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, `AI_*`, `TAVILY_API_KEY` set for production and preview. Values not read. |
+| Vercel Blob (private) | **Not created yet.** Uploads show a "storage not connected" notice until a private store is linked (adds `BLOB_READ_WRITE_TOKEN`). |
+| AI provider (OpenAI-compatible) | Code complete; key exists in Vercel but has not been exercised by this version. |
+| Tavily | Code complete; key exists in Vercel, untested by this version (uses `Authorization: Bearer`). |
+| Resend email | Not configured. Password reset by email and digests are disabled with a clear message. |
+
+## Admissions monitoring: decisions
+
+- Search official domains per institution/provider with Tavily (`include_domains`), rotating sources so each day costs
+  `MONITOR_SOURCES_PER_RUN + 2` searches. Two broader news searches catch other sources.
+- Dedupe by SHA-256 of the normalised URL. Known items only refresh `last_verified_at`.
+- LLM extraction is constrained: a deadline is stored only if the exact sentence stating it appears verbatim in the
+  source text (`evidenceHolds`). Non-official sources are labelled "unverified".
+- **Facebook is not fetched.** Most content requires login and Meta's terms forbid automated collection; the Page
+  Public Content Access API requires app review and business verification. Public posts appear only if a search
+  engine indexed them, labelled "Social post, unverified". Alternatives: official websites and `.gov.ph` pages.
+- No dates or amounts are hard-coded anywhere (`lib/catalog.ts` holds names and official links only).
+
+## Deployment
+
+1. Ensure the Vercel env vars above exist (production and preview).
+2. Push to GitHub. Vercel builds with `npm run vercel-build` = migrations + `next build`.
+3. Migrations are additive. Note that preview and production share `DATABASE_URL`, so a preview build also migrates
+   the production database. To isolate previews, set a preview-only `DATABASE_URL` pointing at a Neon branch.
+4. Cron: `vercel.json` schedules `/api/cron/daily` at 22:00 UTC (06:00 Philippine time). Change the schedule there.
+
+## Completed
+
+Phases 0 to 5 (audit and backup; foundation; admissions; study tools; AI and monitoring; PWA and polish) are
+implemented, type-checked, production-built, and smoke-tested locally against the `dev-rebuild` database branch.
+
+## Remaining / next steps
+
+- Create and connect a private Vercel Blob store, then test upload, preview, download and delete end to end.
+- Exercise the AI and Tavily keys in a deployed preview (generation, assistant streaming, monitor run).
+- Configure Resend (or another provider) if password-reset emails and digests are wanted.
+- Optional: per-environment `DATABASE_URL` so previews never touch production data.
+- Optional: automated tests (Playwright) for auth, isolation and the core flows.

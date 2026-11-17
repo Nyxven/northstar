@@ -30,15 +30,23 @@ export type CurrentUser = {
 export const getUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await readSession();
   if (!session) return null;
+  return loadUser(session.uid, session.stamp);
+});
 
+/** For trusted server jobs (the daily cron) that act on behalf of every student. */
+export async function getUserById(id: string): Promise<CurrentUser | null> {
+  return loadUser(id, null);
+}
+
+async function loadUser(id: string, stamp: string | null): Promise<CurrentUser | null> {
   const rows = await db()
     .select({ user: users, profile: profiles })
     .from(users)
     .leftJoin(profiles, eq(profiles.userId, users.id))
-    .where(eq(users.id, session.uid))
+    .where(eq(users.id, id))
     .limit(1);
   const row = rows[0];
-  if (!row || passwordStamp(row.user.passwordHash) !== session.stamp) return null;
+  if (!row || (stamp !== null && passwordStamp(row.user.passwordHash) !== stamp)) return null;
 
   let profile = row.profile;
   if (!profile) {
@@ -66,7 +74,7 @@ export const getUser = cache(async (): Promise<CurrentUser | null> => {
     notificationPrefs: { ...DEFAULT_NOTIFICATION_PREFS, ...(profile.notificationPrefs ?? {}) },
     today: todayIn(timezone),
   };
-});
+}
 
 /** For pages: sends signed-out visitors to the login screen. */
 export async function requireUser(): Promise<CurrentUser> {

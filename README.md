@@ -1,24 +1,43 @@
-# Northstar — College & Study Hub
+# Northstar
 
-Responsive multi-account admissions and study workspace built with Next.js, Neon Postgres and Vercel.
+A personal command center for Filipino senior high school students heading to college: applications, entrance exams,
+scholarships, documents, deadlines, tasks, review, flashcards, quizzes, an AI study assistant, and a daily feed of
+official admissions updates.
 
-## Included
-- Email/password registration and login; each account has separate tracker data and file ownership.
-- Applications, scholarship deadlines, document checklist, review schedule, tasks and study tools.
-- Create named manual flashcard decks, add cards, and flip/review them; AI-generated flashcards and quizzes remain available.
-- Mobile-friendly collapsible navigation and responsive layouts.
-- Northstar SVG favicon, dark/light theme, PWA shell.
-- Drag/drop file upload UI for PDF, DOC/DOCX, JPG/PNG, max 8 MB each.
-- Public admissions update checker and daily scheduled update endpoint.
+Built with Next.js 16 (App Router, server actions), TypeScript, Tailwind CSS 4, Drizzle ORM on Neon Postgres, Vercel
+Blob (private) and Vercel Cron. See [CONTEXT.md](CONTEXT.md) for architecture, schema and decisions.
 
-## Environment variables
-Required: `DATABASE_URL`, `SESSION_SECRET` (random, at least 32 characters), `CRON_SECRET` (random, at least 32 characters). Optional AI/search variables: `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `TAVILY_API_KEY`, `NEXT_PUBLIC_APP_URL`. `SITE_PASSWORD` is no longer used.
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local   # then fill in DATABASE_URL, SESSION_SECRET, CRON_SECRET
+npm run db:migrate           # creates/updates tables
+npm run dev                  # http://localhost:3000
+```
+
+Use a Neon **branch** for local work, never the production branch.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run typecheck` | Strict TypeScript check |
+| `npm run db:generate` | Generate a migration after editing `lib/db/schema.ts` |
+| `npm run db:migrate` | Apply pending migrations to `DATABASE_URL` |
 
 ## Deploy
-Push this project folder to GitHub, import it into Vercel, set the environment variables, then deploy. Database tables are created/migrated automatically on the first authenticated request. Share the deployed URL; friends can create their own accounts.
 
-## Security and privacy
-Passwords are stored as salted scrypt hashes. Sessions use signed HTTP-only cookies. Tracker rows and uploaded files are scoped to the authenticated user. Do not commit `.env` files or share secrets. The daily admissions updates feed is shared/public; personal tracker records are isolated.
+Vercel runs `npm run vercel-build`, which applies migrations and then builds. Set the variables in `.env.example` in the
+Vercel project. Optional integrations (AI, search, storage, email) can be added later; the related screens explain what
+is missing instead of failing.
 
-## Notes
-File uploads are stored in Neon as base64 in this MVP; for larger-scale use, move them to object storage. The PWA shell may load offline, but authenticated data, AI and updates require internet. Facebook posts are only included when publicly accessible/indexed.
+## Security notes
+
+- Passwords: salted scrypt. Sessions: signed, HTTP-only cookies that are invalidated when the password changes.
+- Every query and server action filters by the signed-in user's id on the server; the proxy only redirects.
+- Documents live in a private Blob store and are streamed only through an owner-checked route.
+- Rate limits on sign-in, sign-up, password reset and AI generation.
+- Never commit `.env*` files (they are git-ignored).
