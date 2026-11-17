@@ -83,9 +83,9 @@ See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. O
 
 | Integration | Status (2026-11-17) |
 | --- | --- |
-| Neon Postgres | Connected. Development uses branch `dev-rebuild` (`br-curly-violet-b31w5zmp`). |
+| Neon Postgres | Connected. Development and `rebuild` previews use branch `dev-rebuild` (`br-curly-violet-b31w5zmp`) via a branch-scoped preview `DATABASE_URL`. Production branch untouched. |
 | Vercel project `northstar` (team GabAI) | Exists with `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, `AI_*`, `TAVILY_API_KEY` set for production and preview. Values not read. |
-| Vercel Blob (private) | **Not created yet.** Uploads show a "storage not connected" notice until a private store is linked (adds `BLOB_READ_WRITE_TOKEN`). |
+| Vercel Blob (private) | Store `northstar-documents` (`store_Oe4Qzh8hrDsoJuBk`, sin1, private) connected; `BLOB_READ_WRITE_TOKEN` set for all environments. Upload flow not yet exercised on a deployment. |
 | AI provider (OpenAI-compatible) | Code complete; key exists in Vercel but has not been exercised by this version. |
 | Tavily | Code complete; key exists in Vercel, untested by this version (uses `Authorization: Bearer`). |
 | Resend email | Not configured. Password reset by email and digests are disabled with a clear message. |
@@ -108,7 +108,8 @@ See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. O
 2. Push to GitHub. Vercel builds with `npm run vercel-build` = migrations + `next build`.
 3. Migrations are additive. Note that preview and production share `DATABASE_URL`, so a preview build also migrates
    the production database. To isolate previews, set a preview-only `DATABASE_URL` pointing at a Neon branch.
-4. Cron: `vercel.json` schedules `/api/cron/daily` at 22:00 UTC (06:00 Philippine time). Change the schedule there.
+4. Functions run in `sin1` (Singapore), next to the Neon database (`vercel.json` `regions`).
+5. Cron: `vercel.json` schedules `/api/cron/daily` at 22:00 UTC (06:00 Philippine time). Change the schedule there.
 
 ## Completed
 
