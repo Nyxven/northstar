@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Search, Sparkles, Trash2 } from "lucide-react";
-import { addCards, deleteCard, deleteDeck, generateFlashcards, resetDeckProgress, saveCard, saveDeck } from "@/lib/actions/flashcards";
+import { addCards, deleteCard, deleteDeck, resetDeckProgress, saveCard, saveDeck } from "@/lib/actions/flashcards";
+import { runAiTask } from "@/lib/ai-task";
 import { describeInterval } from "@/lib/srs";
 import { plural } from "@/lib/utils";
 import { MaterialPicker, type MaterialChoice } from "@/components/study/material-picker";
@@ -417,7 +418,7 @@ function GenerateMoreDialog({
                 material &&
                 startTransition(async () => {
                   setError(null);
-                  const result = await generateFlashcards({ material, count });
+                  const result = await runAiTask("flashcards", { material, count });
                   if (!result.ok) return setError(result.error);
                   setDrafts(result.data.cards);
                 })

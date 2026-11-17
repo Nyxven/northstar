@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { Bookmark, BookmarkCheck, CheckCheck, ExternalLink, Newspaper, RefreshCw, ShieldCheck, ShieldAlert } from "lucide-react";
-import { checkForUpdates, markAllAnnouncementsRead, setAnnouncementState } from "@/lib/actions/updates";
+import { markAllAnnouncementsRead, setAnnouncementState } from "@/lib/actions/updates";
+import { runAiTask } from "@/lib/ai-task";
 import { formatDate, relativeDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -130,7 +131,7 @@ export function UpdatesFeed({
             loading={checking}
             onClick={() =>
               startChecking(async () => {
-                const result = await checkForUpdates({});
+                const result = await runAiTask("updates", {});
                 if (!result.ok) return toast.error(result.error);
                 toast.success(result.data.added ? `${result.data.added} new update${result.data.added === 1 ? "" : "s"} found.` : "Checked. Nothing new right now.");
               })

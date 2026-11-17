@@ -136,17 +136,10 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
     clearTimeout(stallTimer);
     stallTimer = setTimeout(() => stop(STALLED), STALL_TIMEOUT_MS);
   };
-  /* Temporary diagnostics: shows whether timers run and what the provider sends. */
-  const attemptStarted = Date.now();
-  let textChars = 0;
-  const probe = setInterval(() => {
-    console.info(`AI progress (${body.model}): ${Math.round((Date.now() - attemptStarted) / 1000)} s, ${chunks} chunks, ${textChars} text chars`);
-  }, 10_000);
   const release = () => {
     clearTimeout(startTimer);
     clearTimeout(deadlineTimer);
     clearTimeout(stallTimer);
-    clearInterval(probe);
   };
 
   try {
@@ -194,11 +187,7 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
           } else {
             chunks++;
             /* Only real answer text counts as progress; OpenRouter's keep-alive comments do not. */
-            const decoded = textDecoder.decode(value, { stream: true });
-            if (HAS_CONTENT.test(decoded)) {
-              textChars += decoded.length;
-              heartbeat();
-            }
+            if (HAS_CONTENT.test(textDecoder.decode(value, { stream: true }))) heartbeat();
             out.enqueue(value);
           }
         } catch (error) {

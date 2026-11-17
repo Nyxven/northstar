@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Sparkles, X } from "lucide-react";
-import { explainMistake, submitQuiz } from "@/lib/actions/quizzes";
+import { submitQuiz } from "@/lib/actions/quizzes";
+import { runAiTask } from "@/lib/ai-task";
 import { cn, plural } from "@/lib/utils";
 import { Button, buttonClass } from "@/components/ui/button";
 import { fireConfetti } from "@/components/ui/confetti";
@@ -246,7 +247,7 @@ export function QuizResults({
                           onClick={() => {
                             setLoading(q.id);
                             startTransition(async () => {
-                              const result = await explainMistake({ attemptId: attempt.id, questionId: q.id });
+                              const result = await runAiTask("explain", { attemptId: attempt.id, questionId: q.id });
                               setLoading(null);
                               if (!result.ok) return toast.error(result.error);
                               setExplanations((e) => ({ ...e, [q.id]: result.data.text }));

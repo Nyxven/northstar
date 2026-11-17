@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Layers, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
-import { generateFlashcards, saveDeck } from "@/lib/actions/flashcards";
+import { saveDeck } from "@/lib/actions/flashcards";
+import { runAiTask } from "@/lib/ai-task";
 import { cn, plural } from "@/lib/utils";
 import { MaterialPicker, type MaterialChoice } from "@/components/study/material-picker";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -166,7 +167,7 @@ export function NewDeckDialog({
     if (!material) return;
     setError(null);
     startGenerating(async () => {
-      const result = await generateFlashcards({ material, count });
+      const result = await runAiTask("flashcards", { material, count });
       if (!result.ok) return setError(result.error);
       setDrafts(result.data.cards);
       if (!name.trim()) setName(result.data.label.replace(/\.(pdf|txt)$/i, "").slice(0, 100));

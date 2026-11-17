@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
-import { createQuiz, type QuestionType } from "@/lib/actions/quizzes";
+import type { QuestionType } from "@/lib/actions/quizzes";
+import { runAiTask } from "@/lib/ai-task";
 import { cn } from "@/lib/utils";
 import { MaterialPicker, type MaterialChoice } from "@/components/study/material-picker";
 import { Button } from "@/components/ui/button";
@@ -118,7 +119,7 @@ export function QuizBuilder({
             material &&
             startTransition(async () => {
               setError(null);
-              const result = await createQuiz({ material, count, difficulty, types, subject: subject || null });
+              const result = await runAiTask("quiz", { material, count, difficulty, types, subject: subject || null });
               if (!result.ok) return setError(result.error);
               router.push(`/quizzes/${result.data.id}`);
             })
