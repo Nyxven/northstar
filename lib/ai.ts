@@ -60,6 +60,10 @@ const TRY_NEXT_MODEL = new Set([404, 408, 429, 500, 502, 503, 504]);
 /** How long one model may take to start answering before the next one is tried. */
 const MODEL_START_TIMEOUT_MS = 15_000;
 
+/** Longest silence allowed once a model has started answering. */
+const STALL_TIMEOUT_MS = 12_000;
+const STALLED = "Model stalled mid-answer";
+
 /**
  * Models that just said "rate limited" (or hung) are skipped for a minute, so
  * every request does not wait on them again. Per server instance, in memory.
@@ -108,6 +112,7 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
   const stop = (message: string) => {
     if (controller.signal.aborted) return;
     console.warn(`AI stopped (${body.model}): ${message} after ${chunks} chunks`);
+    if (message === STALLED) coolingUntil.set(String(body.model), Date.now() + COOLDOWN_MS);
     const reason = new DOMException(message, "TimeoutError");
     controller.abort(reason);
     reader?.cancel(reason).catch(() => undefined);
@@ -123,9 +128,15 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
   aborted.catch(() => undefined);
   const startTimer = setTimeout(() => stop("Model too slow to start"), startMs);
   const deadlineTimer = setTimeout(() => stop("AI deadline reached"), Math.max(1_000, deadline - Date.now()));
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  const heartbeat = () => {
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(() => stop(STALLED), STALL_TIMEOUT_MS);
+  };
   const release = () => {
     clearTimeout(startTimer);
     clearTimeout(deadlineTimer);
+    clearTimeout(stallTimer);
   };
 
   try {
@@ -153,8 +164,9 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
       if (/"content"\s*:\s*"(?:[^"\\]|\\.)+"/.test(seen)) break;
     }
     clearTimeout(startTimer);
+    heartbeat();
 
-    /* Replay what was read, then continue the same stream; the deadline timer stays armed. */
+    /* Replay what was read, then continue the same stream; the deadline and stall timers stay armed. */
     const source = reader;
     const rest = new ReadableStream<Uint8Array>({
       async pull(out) {
@@ -170,6 +182,7 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
             out.close();
           } else {
             chunks++;
+            heartbeat();
             out.enqueue(value);
           }
         } catch (error) {
@@ -216,8 +229,8 @@ async function request(options: CompletionOptions, stream: boolean) {
     if (openRouter) {
       /* No hidden "thinking": answers start immediately and tokens are not spent on it. */
       body.reasoning = { enabled: false };
-      /* Prefer the provider that starts answering fastest. */
-      body.provider = { sort: "latency" };
+      /* Prefer the provider that generates fastest; answers here are long. */
+      body.provider = { sort: "throughput" };
     }
     /* The last model gets all the remaining time; earlier ones only a short head start. */
     const startMs = isLast ? remaining : Math.min(MODEL_START_TIMEOUT_MS, remaining);
@@ -262,24 +275,30 @@ async function request(options: CompletionOptions, stream: boolean) {
  */
 export async function complete(options: CompletionOptions): Promise<string> {
   const started = Date.now();
-  const stream = await streamCompletion(options, async (full) => {
-    console.info(`AI finished: ${full.length} characters in ${Date.now() - started} ms`);
-  });
-  const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let text = "";
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      text += decoder.decode(value, { stream: true });
+  const deadline = started + (options.timeoutMs ?? 50_000);
+  for (;;) {
+    const stream = await streamCompletion({ ...options, timeoutMs: deadline - Date.now() }, async (full) => {
+      console.info(`AI finished: ${full.length} characters in ${Date.now() - started} ms`);
+    });
+    const reader = stream.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        text += decoder.decode(value, { stream: true });
+      }
+    } catch (error) {
+      /* A model that stalled mid-answer is now cooling down: start over with the next one if time allows. */
+      const stalled = error instanceof Error && error.message === STALLED;
+      if (stalled && deadline - Date.now() > 15_000) continue;
+      const slow = error instanceof Error && error.name === "TimeoutError";
+      throw new AiError(slow ? "The AI took too long to respond. Please try again." : "The AI connection dropped. Please try again.", 504);
     }
-  } catch (error) {
-    const slow = error instanceof Error && error.name === "TimeoutError";
-    throw new AiError(slow ? "The AI took too long to respond. Please try again." : "The AI connection dropped. Please try again.", 504);
+    if (!text.trim()) throw new AiError("The AI returned an empty answer. Please try again.");
+    return text;
   }
-  if (!text.trim()) throw new AiError("The AI returned an empty answer. Please try again.");
-  return text;
 }
 
 /** Streams the answer as plain text chunks. `onDone` receives the full text once finished. */
