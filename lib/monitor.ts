@@ -244,6 +244,7 @@ export async function runMonitor(trigger: "cron" | "manual"): Promise<MonitorSta
     const useAi = aiReady();
     if (!useAi) stats.notes.push("AI is not configured: summaries are the search excerpts and no dates are extracted.");
     const today = todayIn("Asia/Manila");
+    let aiFailures = 0;
 
     for (let i = 0; i < fresh.length; i += 3) {
       if (Date.now() > deadlineAt) {
@@ -272,14 +273,22 @@ export async function runMonitor(trigger: "cron" | "manual"): Promise<MonitorSta
               verification: type === "official" ? "official" : "unverified",
             };
 
-            if (useAi) {
-              const extracted = await generateJson(extractionSchema, {
-                system: EXTRACT_SYSTEM,
-                prompt: `URL: ${c.normalised}\nTitle: ${c.title}\n${owner ? `Known source: ${owner.name}\n` : ""}Excerpt:\n${c.content.slice(0, 3500)}`,
-                maxTokens: 700,
-                temperature: 0.1,
-                timeoutMs: 25_000,
-              });
+            /* If the AI is busy or fails, keep the item with its search excerpt and no extracted dates. */
+            const extracted = useAi
+              ? await generateJson(extractionSchema, {
+                  system: EXTRACT_SYSTEM,
+                  prompt: `URL: ${c.normalised}\nTitle: ${c.title}\n${owner ? `Known source: ${owner.name}\n` : ""}Excerpt:\n${c.content.slice(0, 3500)}`,
+                  maxTokens: 700,
+                  temperature: 0.1,
+                  timeoutMs: 25_000,
+                }).catch((error: unknown) => {
+                  aiFailures++;
+                  console.error("Update extraction failed, keeping excerpt:", error instanceof Error ? error.message : error);
+                  return null;
+                })
+              : null;
+
+            if (extracted) {
               if (!extracted.relevant) {
                 stats.skipped++;
                 return;
@@ -309,6 +318,9 @@ export async function runMonitor(trigger: "cron" | "manual"): Promise<MonitorSta
           }
         }),
       );
+    }
+    if (aiFailures > 0) {
+      stats.notes.push(`AI summaries were unavailable for ${aiFailures} item(s); they were saved with the search excerpt and no extracted dates.`);
     }
     return stats;
   } catch (error) {
