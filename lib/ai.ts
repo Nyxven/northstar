@@ -35,8 +35,18 @@ function config() {
     headers["HTTP-Referer"] = appUrl();
     headers["X-Title"] = "Northstar";
   }
-  return { url: `${base}/chat/completions`, headers, model: e.AI_MODEL ?? "meta-llama/llama-3.3-70b-instruct:free" };
+  /* AI_MODEL may list several models, comma-separated: they are tried in order. */
+  const models = (e.AI_MODEL ?? DEFAULT_MODEL)
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  return { url: `${base}/chat/completions`, headers, models: models.length ? models : [DEFAULT_MODEL] };
 }
+
+const DEFAULT_MODEL = "google/gemma-4-31b-it:free";
+
+/** Statuses where the next model in the list may well succeed. */
+const TRY_NEXT_MODEL = new Set([404, 429, 502, 503]);
 
 function explain(status: number) {
   if (status === 401 || status === 403) return "The AI provider rejected the API key. The site owner should check AI_API_KEY.";
@@ -55,43 +65,47 @@ type CompletionOptions = {
 };
 
 async function request(options: CompletionOptions, stream: boolean) {
-  const { url, headers, model } = config();
-  const body: Record<string, unknown> = {
-    model,
-    messages: options.messages,
-    temperature: options.temperature ?? 0.4,
-    max_tokens: options.maxTokens ?? 1800,
-    stream,
-  };
-  if (options.json) body.response_format = { type: "json_object" };
+  const { url, headers, models } = config();
+  const deadline = Date.now() + (options.timeoutMs ?? 55_000);
+  let lastStatus = 0;
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(options.timeoutMs ?? 55_000),
-    });
-    /* Some open models do not support JSON mode: retry once as plain text. */
-    if (response.status === 400 && options.json) {
-      delete body.response_format;
-      response = await fetch(url, {
+  for (const [index, model] of models.entries()) {
+    const body: Record<string, unknown> = {
+      model,
+      messages: options.messages,
+      temperature: options.temperature ?? 0.4,
+      max_tokens: options.maxTokens ?? 1800,
+      stream,
+    };
+    if (options.json) body.response_format = { type: "json_object" };
+    const send = () =>
+      fetch(url, {
         method: "POST",
         headers,
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(options.timeoutMs ?? 55_000),
+        signal: AbortSignal.timeout(Math.max(5_000, deadline - Date.now())),
       });
+
+    let response: Response;
+    try {
+      response = await send();
+      /* Some open models do not support JSON mode: retry once as plain text. */
+      if (response.status === 400 && options.json) {
+        delete body.response_format;
+        response = await send();
+      }
+    } catch (error) {
+      const timedOut = error instanceof Error && error.name === "TimeoutError";
+      throw new AiError(timedOut ? "The AI took too long to respond. Please try again." : "Could not reach the AI provider. Please try again.", 504);
     }
-  } catch (error) {
-    const timedOut = error instanceof Error && error.name === "TimeoutError";
-    throw new AiError(timedOut ? "The AI took too long to respond. Please try again." : "Could not reach the AI provider. Please try again.", 504);
+    if (response.ok) return response;
+
+    lastStatus = response.status;
+    console.error(`AI provider error (model ${model}):`, response.status, (await response.text().catch(() => "")).slice(0, 300));
+    const hasNext = index < models.length - 1 && Date.now() < deadline - 5_000;
+    if (!hasNext || !TRY_NEXT_MODEL.has(response.status)) break;
   }
-  if (!response.ok) {
-    console.error("AI provider error:", response.status, (await response.text().catch(() => "")).slice(0, 300));
-    throw new AiError(explain(response.status), response.status === 429 ? 429 : 502);
-  }
-  return response;
+  throw new AiError(explain(lastStatus), lastStatus === 429 ? 429 : 502);
 }
 
 export async function complete(options: CompletionOptions): Promise<string> {
