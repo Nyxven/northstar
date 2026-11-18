@@ -13,6 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { BoardSection } from "@/lib/whiteboard";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -518,4 +519,153 @@ export const notifications = pgTable(
     uniqueIndex("notifications_dedupe_idx").on(t.userId, t.dedupeKey),
     index("notifications_user_idx").on(t.userId, t.readAt, t.createdAt),
   ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Whiteboard lessons                                                  */
+/* ------------------------------------------------------------------ */
+
+export const whiteboards = pgTable(
+  "whiteboards",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    /** Each question asked on this board, with the steps Lumi wrote for it. */
+    sections: jsonb("sections").$type<BoardSection[]>().notNull().default([]),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("whiteboards_user_idx").on(t.userId, t.updatedAt)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Study plans                                                         */
+/* ------------------------------------------------------------------ */
+
+/** 0 new, 1 shaky, 2 getting there, 3 solid. */
+export type Mastery = 0 | 1 | 2 | 3;
+export type PlanTopic = { name: string; summary: string; mastery: Mastery };
+
+export const studyPlans = pgTable(
+  "study_plans",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    subject: text("subject"),
+    examDate: date("exam_date"),
+    dailyMinutes: integer("daily_minutes").notNull().default(45),
+    studyDays: jsonb("study_days").$type<number[]>().notNull().default([]),
+    topics: jsonb("topics").$type<PlanTopic[]>().notNull().default([]),
+    /** "active" or "archived". */
+    status: text("status").notNull().default("active"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("study_plans_user_idx").on(t.userId, t.status)],
+);
+
+export const studyPlanItems = pgTable(
+  "study_plan_items",
+  {
+    id: id(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => studyPlans.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    position: integer("position").notNull().default(0),
+    topic: text("topic").notNull(),
+    /** learn | flashcards | quiz | review | practice */
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail"),
+    minutes: integer("minutes").notNull().default(20),
+    /** Where the activity lives once it has been created (a deck, quiz or practice test). */
+    link: text("link"),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("study_plan_items_plan_idx").on(t.planId, t.date, t.position), index("study_plan_items_user_idx").on(t.userId, t.date)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Practice tests                                                      */
+/* ------------------------------------------------------------------ */
+
+export const practiceTests = pgTable(
+  "practice_tests",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    planId: uuid("plan_id").references(() => studyPlans.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    subject: text("subject"),
+    topic: text("topic"),
+    difficulty: text("difficulty").notNull().default("Mixed"),
+    source: text("source").notNull().default("topic"),
+    /** Null means untimed. */
+    timeLimitMinutes: integer("time_limit_minutes"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("practice_tests_user_idx").on(t.userId, t.createdAt)],
+);
+
+export const practiceQuestions = pgTable(
+  "practice_questions",
+  {
+    id: id(),
+    testId: uuid("test_id")
+      .notNull()
+      .references(() => practiceTests.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    /** multiple_choice | true_false | short_answer | written */
+    type: text("type").notNull(),
+    prompt: text("prompt").notNull(),
+    options: jsonb("options").$type<string[]>().notNull().default([]),
+    /** The correct option, or a model answer for written questions. */
+    answer: text("answer").notNull(),
+    /** Key points a full-marks answer covers (written and short answer). */
+    rubric: text("rubric"),
+    points: integer("points").notNull().default(1),
+    topic: text("topic"),
+    explanation: text("explanation"),
+  },
+  (t) => [index("practice_questions_test_idx").on(t.testId, t.position)],
+);
+
+export type PracticeAnswer = {
+  questionId: string;
+  response: string;
+  points: number;
+  maxPoints: number;
+  feedback: string;
+};
+
+export const practiceAttempts = pgTable(
+  "practice_attempts",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    testId: uuid("test_id")
+      .notNull()
+      .references(() => practiceTests.id, { onDelete: "cascade" }),
+    score: real("score").notNull(),
+    total: integer("total").notNull(),
+    seconds: integer("seconds").notNull().default(0),
+    answers: jsonb("answers").$type<PracticeAnswer[]>().notNull().default([]),
+    createdAt: createdAt(),
+  },
+  (t) => [index("practice_attempts_test_idx").on(t.testId, t.createdAt)],
 );

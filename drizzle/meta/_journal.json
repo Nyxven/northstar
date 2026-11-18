@@ -29,6 +29,13 @@
       "when": 1794960000000,
       "tag": "0003_clear_legacy_names",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795015031590,
+      "tag": "0004_study_tools",
+      "breakpoints": true
     }
   ]
 }

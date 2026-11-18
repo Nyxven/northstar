@@ -7,8 +7,8 @@ import { getDeck, getStudyDocuments, getSubjectOptions } from "@/lib/flashcards"
 
 export const metadata: Metadata = { title: "Deck" };
 
-export default async function DeckPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function DeckPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ plan?: string }> }) {
+  const [{ id }, { plan }] = await Promise.all([params, searchParams]);
   const user = await requireOnboardedUser();
   const [data, subjects, documents] = await Promise.all([getDeck(user, id), getSubjectOptions(user.id), getStudyDocuments(user)]);
   if (!data) notFound();
@@ -21,6 +21,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
       subjects={subjects}
       documents={documents}
       aiReady={aiReady()}
+      planItemId={plan && /^[0-9a-f-]{36}$/i.test(plan) ? plan : undefined}
     />
   );
 }

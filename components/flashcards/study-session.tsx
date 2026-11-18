@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, RotateCcw, Shuffle } from "lucide-react";
 import { finishFlashcardSession, reviewCard } from "@/lib/actions/flashcards";
+import { completePlanItem } from "@/lib/actions/plans";
 import { RATINGS, schedule, describeInterval, type Rating } from "@/lib/srs";
 import { cn, plural } from "@/lib/utils";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -21,7 +22,17 @@ const RATING_STYLE: Record<Rating, string> = {
   easy: "border-green/30 hover:bg-green-soft text-green",
 };
 
-export function StudySession({ deck, cards, mode }: { deck: { id: string; name: string }; cards: StudyCard[]; mode: "due" | "all" }) {
+export function StudySession({
+  deck,
+  cards,
+  mode,
+  planItemId,
+}: {
+  deck: { id: string; name: string };
+  cards: StudyCard[];
+  mode: "due" | "all";
+  planItemId?: string;
+}) {
   const toast = useToast();
   const [queue, setQueue] = React.useState(cards);
   const [index, setIndex] = React.useState(0);
@@ -38,6 +49,7 @@ export function StudySession({ deck, cards, mode }: { deck: { id: string; name: 
     setFinished(true);
     if (logged.current || reviewed.current === 0) return;
     logged.current = true;
+    if (planItemId) void completePlanItem({ itemId: planItemId });
     const seconds = (Date.now() - startedAt.current) / 1000;
     void finishFlashcardSession({ deckId: deck.id, seconds, reviewed: reviewed.current }).then((result) => {
       if (!result.ok) return;
@@ -48,7 +60,7 @@ export function StudySession({ deck, cards, mode }: { deck: { id: string; name: 
         toast.success(`Streak: ${plural(result.data.streak, "day")}.`);
       }
     });
-  }, [deck.id, toast]);
+  }, [deck.id, toast, planItemId]);
 
   /* Save study time if the student leaves mid-session. */
   React.useEffect(() => {

@@ -11,9 +11,9 @@ export default async function StudyDeckPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<{ mode?: string; plan?: string }>;
 }) {
-  const [{ id }, { mode: rawMode }] = await Promise.all([params, searchParams]);
+  const [{ id }, { mode: rawMode, plan }] = await Promise.all([params, searchParams]);
   const user = await requireOnboardedUser();
   const data = await getDeck(user, id);
   if (!data) notFound();
@@ -29,6 +29,7 @@ export default async function StudyDeckPage({
     <StudySession
       key={mode}
       mode={mode}
+      planItemId={plan && /^[0-9a-f-]{36}$/i.test(plan) ? plan : undefined}
       deck={{ id: data.deck.id, name: data.deck.name }}
       cards={chosen.map((c) => ({ id: c.id, front: c.front, back: c.back, intervalDays: c.intervalDays, ease: c.ease, reps: c.reps, lapses: c.lapses }))}
     />

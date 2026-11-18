@@ -8,8 +8,8 @@ import { getQuiz } from "@/lib/quizzes";
 
 export const metadata: Metadata = { title: "Quiz" };
 
-export default async function QuizPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ attempt?: string }> }) {
-  const [{ id }, { attempt: attemptId }] = await Promise.all([params, searchParams]);
+export default async function QuizPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ attempt?: string; plan?: string }> }) {
+  const [{ id }, { attempt: attemptId, plan }] = await Promise.all([params, searchParams]);
   const user = await requireOnboardedUser();
   const data = await getQuiz(user, id);
   if (!data) notFound();
@@ -44,6 +44,7 @@ export default async function QuizPage({ params, searchParams }: { params: Promi
     <QuizRunner
       quiz={{ id: data.quiz.id, title: data.quiz.title }}
       questions={data.questions.map((q) => ({ id: q.id, type: q.type, prompt: q.prompt, options: q.options }))}
+      planItemId={plan && /^[0-9a-f-]{36}$/i.test(plan) ? plan : undefined}
     />
   );
 }

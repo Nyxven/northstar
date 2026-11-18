@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   CalendarCheck,
+  Check,
+  ClipboardCheck,
   ClipboardList,
   ExternalLink,
   FilePlus2,
@@ -10,11 +12,14 @@ import {
   Layers,
   ListPlus,
   MessageCircle,
+  PenLine,
+  Route,
   Sparkles,
   Timer,
 } from "lucide-react";
 import { DateChip } from "@/components/applications/browser";
 import { CountUp, GoalRing, PriorityList, WeekBars } from "@/components/dashboard/widgets";
+import { KIND_META } from "@/components/plans/meta";
 import { buttonClass } from "@/components/ui/button";
 import { MASCOT_NAME, Mascot, type MascotMood } from "@/components/ui/mascot";
 import { EmptyState, Panel, SectionTitle } from "@/components/ui/primitives";
@@ -22,6 +27,7 @@ import { requireOnboardedUser } from "@/lib/auth/guard";
 import { greetingName } from "@/lib/constants";
 import { getDashboard } from "@/lib/dashboard";
 import { formatDate, hourIn, timeAgo } from "@/lib/dates";
+import { getTodayPlanItems } from "@/lib/plans";
 import { syncReminders } from "@/lib/reminders";
 import { formatMinutes, hostname, plural } from "@/lib/utils";
 
@@ -39,6 +45,8 @@ const QUICK_ACTIONS = [
   { href: "/tasks", label: "Add task", icon: ListPlus },
   { href: "/documents?upload=1", label: "Upload document", icon: FilePlus2 },
   { href: "/focus", label: "Start Pomodoro", icon: Timer },
+  { href: "/whiteboard", label: "Whiteboard", icon: PenLine },
+  { href: "/practice/new", label: "Practice test", icon: ClipboardCheck },
   { href: "/flashcards?new=1", label: "Create flashcards", icon: Layers },
   { href: "/quizzes/new", label: "Generate quiz", icon: ClipboardList },
   { href: "/assistant", label: `Ask ${MASCOT_NAME}`, icon: MessageCircle },
@@ -48,7 +56,8 @@ export default async function DashboardPage() {
   const user = await requireOnboardedUser();
   /* Reminders are refreshed here as well as by the daily job, so they are never a day late. */
   await syncReminders(user).catch((error) => console.error("Reminder sync failed:", error));
-  const data = await getDashboard(user);
+  const [data, planToday] = await Promise.all([getDashboard(user), getTodayPlanItems(user.id, user.today)]);
+  const planLeft = planToday.filter((i) => !i.doneAt).length;
   const { stats, study } = data;
 
   const summary = [
@@ -70,6 +79,8 @@ export default async function DashboardPage() {
   const lumi: { mood: MascotMood; line: string } =
     goalMet
       ? { mood: "happy", line: study.currentStreak > 1 ? `Goal done! That's a ${study.currentStreak}-day streak. 🔥` : "Daily goal done. Nice work!" }
+      : planLeft > 0
+        ? { mood: "happy", line: `${plural(planLeft, "study plan activity", "study plan activities")} today. Ready when you are!` }
       : stats.tasksToday > 0
         ? { mood: "idle", line: `${plural(stats.tasksToday, "task")} today. Let's start with the first one.` }
         : study.currentStreak > 0
@@ -199,6 +210,42 @@ export default async function DashboardPage() {
         </div>
 
         <div className="space-y-8">
+          {planToday.length > 0 ? (
+            <section aria-labelledby="plan-heading">
+              <SectionTitle
+                action={
+                  <Link href={`/plans/${planToday[0]?.planId}`} className="text-xs text-muted hover:text-fg">
+                    Open plan
+                  </Link>
+                }
+              >
+                <span id="plan-heading">Today&apos;s study plan</span>
+              </SectionTitle>
+              <Panel className="overflow-hidden">
+                <ul className="divide-y divide-line">
+                  {planToday.map((item) => {
+                    const meta = KIND_META[item.kind] ?? KIND_META.review;
+                    const Icon = meta?.icon ?? Route;
+                    return (
+                      <li key={item.id}>
+                        <Link href={`/plans/${item.planId}`} className="flex items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-hover/60">
+                          <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${meta?.tone ?? ""}`}>
+                            {item.doneAt ? <Check className="size-4" /> : <Icon className="size-4" />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={`block truncate text-[13.5px] font-medium ${item.doneAt ? "text-muted line-through" : ""}`}>{item.title}</span>
+                            <span className="block truncate text-xs text-muted">
+                              {item.planTitle} · {item.minutes} min
+                            </span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Panel>
+            </section>
+          ) : null}
           <section aria-labelledby="study-heading">
             <SectionTitle
               action={

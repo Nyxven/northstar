@@ -8,7 +8,9 @@ import { appUrl, env, integrations } from "@/lib/env";
  * server action that has already authenticated the user.
  */
 
-export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+/** A user message may carry images (OpenAI-style content parts) for models that can see. */
+export type ContentPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string | ContentPart[] };
 
 /** Northstar renders plain Markdown without a maths engine, so LaTeX would show as raw code. */
 export const PLAIN_MATH_RULE =
@@ -44,15 +46,19 @@ function config() {
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);
+  /* Requests with images only go to models that accept them: AI_VISION_MODEL if set, else AI_MODEL minus known text-only models. */
+  const vision = (e.AI_VISION_MODEL ? e.AI_VISION_MODEL.split(",") : models).map((m) => m.trim()).filter((m) => m && !TEXT_ONLY.test(m));
   return {
     url: `${base}/chat/completions`,
     headers,
     models: models.length ? models : [DEFAULT_MODEL],
+    visionModels: vision.length ? vision : [DEFAULT_MODEL],
     openRouter: base.includes("openrouter.ai"),
   };
 }
 
 const DEFAULT_MODEL = "google/gemma-4-31b-it:free";
+const TEXT_ONLY = /gpt-oss|deepseek|kimi|glm-|minimax|qwen3-(?!vl)|llama-3.(?:1|3)/i;
 
 /** Statuses where the next model in the list may well succeed. */
 const TRY_NEXT_MODEL = new Set([404, 408, 429, 500, 502, 503, 504]);
@@ -98,6 +104,8 @@ type CompletionOptions = {
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;
+  /** The messages include images: skip models that cannot read them. */
+  images?: boolean;
 };
 
 /**
@@ -212,9 +220,9 @@ async function attempt(url: string, headers: Record<string, string>, body: Recor
 }
 
 async function request(options: CompletionOptions, stream: boolean) {
-  const { url, headers, models, openRouter } = config();
+  const { url, headers, models, visionModels, openRouter } = config();
   const deadline = Date.now() + (options.timeoutMs ?? 50_000);
-  const queue = orderModels(models);
+  const queue = orderModels(options.images ? visionModels : models);
   let lastStatus = 0;
   let timedOut = false;
 

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateFlashcards } from "@/lib/actions/flashcards";
+import { createStudyPlan, startPlanActivity } from "@/lib/actions/plans";
+import { createPracticeTest, submitPractice } from "@/lib/actions/practice";
 import { createQuiz, explainMistake } from "@/lib/actions/quizzes";
 import { checkForUpdates } from "@/lib/actions/updates";
 
@@ -19,6 +21,10 @@ const TASKS = {
   flashcards: generateFlashcards,
   explain: explainMistake,
   updates: checkForUpdates,
+  practice: createPracticeTest,
+  gradePractice: submitPractice,
+  plan: createStudyPlan,
+  planActivity: startPlanActivity,
 } as const;
 
 export async function POST(request: Request, { params }: { params: Promise<{ task: string }> }) {

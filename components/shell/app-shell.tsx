@@ -19,7 +19,10 @@ import {
   Plus,
   Settings,
   Timer,
+  ClipboardCheck,
   ClipboardList,
+  PenLine,
+  Route,
 } from "lucide-react";
 import { logout } from "@/lib/actions/auth";
 import { markAllNotificationsRead, markNotificationRead } from "@/lib/actions/notifications";
@@ -213,6 +216,15 @@ function QuickAdd({ onAddTask }: { onAddTask: () => void }) {
         Document
       </MenuItem>
       <MenuSeparator />
+      <MenuItem icon={<PenLine />} onSelect={() => router.push("/whiteboard")}>
+        Whiteboard question
+      </MenuItem>
+      <MenuItem icon={<Route />} onSelect={() => router.push("/plans/new")}>
+        Study plan
+      </MenuItem>
+      <MenuItem icon={<ClipboardCheck />} onSelect={() => router.push("/practice/new")}>
+        Practice test
+      </MenuItem>
       <MenuItem icon={<Timer />} onSelect={() => router.push("/focus")}>
         Focus session
       </MenuItem>

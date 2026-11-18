@@ -25,12 +25,14 @@ export function DeckEditor({
   subjects,
   documents,
   aiReady,
+  planItemId,
 }: {
   deck: { id: string; name: string; description: string | null; subjectId: string | null };
   cards: CardRow[];
   subjects: { id: string; name: string }[];
   documents: { id: string; name: string }[];
   aiReady: boolean;
+  planItemId?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -83,7 +85,7 @@ export function DeckEditor({
         </div>
         <div className="flex items-center gap-2">
           {cards.length > 0 ? (
-            <Link href={`/flashcards/${deck.id}/study`} className={buttonClass("primary")}>
+            <Link href={`/flashcards/${deck.id}/study${planItemId ? `?plan=${planItemId}` : ""}`} className={buttonClass("primary")}>
               <Play className="size-4" fill="currentColor" />
               {due > 0 ? `Study ${due} due` : "Practice all"}
             </Link>
@@ -129,6 +131,7 @@ export function DeckEditor({
           deckId={deck.id}
           cards={cards}
           onCurrentChange={setCurrentId}
+          planItemId={planItemId}
           onEdit={(id) => setEditing(cards.find((c) => c.id === id) ?? null)}
         />
       ) : null}

@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Sparkles, X } from "lucide-react";
+import { completePlanItem } from "@/lib/actions/plans";
 import { submitQuiz } from "@/lib/actions/quizzes";
 import { runAiTask } from "@/lib/ai-task";
 import { cn, plural } from "@/lib/utils";
@@ -17,7 +18,7 @@ import { useToast } from "@/components/ui/toast";
 type PublicQuestion = { id: string; type: string; prompt: string; options: string[] };
 
 /** Taking a quiz. Receives questions without answers; grading happens on the server. */
-export function QuizRunner({ quiz, questions }: { quiz: { id: string; title: string }; questions: PublicQuestion[] }) {
+export function QuizRunner({ quiz, questions, planItemId }: { quiz: { id: string; title: string }; questions: PublicQuestion[]; planItemId?: string }) {
   const router = useRouter();
   const toast = useToast();
   const [index, setIndex] = React.useState(0);
@@ -35,6 +36,8 @@ export function QuizRunner({ quiz, questions }: { quiz: { id: string; title: str
         seconds: (Date.now() - startedAt.current) / 1000,
       });
       if (!result.ok) return toast.error(result.error);
+      /* Taken from a study plan: tick it off, and let the score set the topic's mastery. */
+      if (planItemId) await completePlanItem({ itemId: planItemId, score: result.data.total ? result.data.score / result.data.total : 0 });
       if (result.data.total && result.data.score / result.data.total >= 0.8) fireConfetti();
       router.push(`/quizzes/${quiz.id}?attempt=${result.data.attemptId}`);
     });

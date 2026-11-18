@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { finishFlashcardSession } from "@/lib/actions/flashcards";
+import { completePlanItem } from "@/lib/actions/plans";
 import { cn, plural } from "@/lib/utils";
 import { Button, buttonClass } from "@/components/ui/button";
 import { fireConfetti } from "@/components/ui/confetti";
@@ -77,12 +78,15 @@ export function FlashcardViewer({
   cards,
   onEdit,
   onCurrentChange,
+  planItemId,
 }: {
   ref?: React.Ref<ViewerHandle>;
   deckId: string;
   cards: ViewerCard[];
   onEdit?: (id: string) => void;
   onCurrentChange?: (id: string | null) => void;
+  /** Opened from a study plan: going through the whole deck ticks the activity off. */
+  planItemId?: string;
 }) {
   const toast = useToast();
   const ids = React.useMemo(() => cards.map((c) => c.id), [cards]);
@@ -110,6 +114,7 @@ export function FlashcardViewer({
   const ignoreClicksUntil = React.useRef(0);
   const seen = React.useRef(new Set<string>());
   const startedAt = React.useRef<number | null>(null);
+  const planDone = React.useRef(false);
 
   /* Cards added, edited or deleted from the list below: keep the same card in view. */
   const [prevKey, setPrevKey] = React.useState(idsKey);
@@ -192,7 +197,13 @@ export function FlashcardViewer({
     setFlipped(false);
     setDragX(0);
     setPos(next);
-    if (next >= total && pos < total) logSession();
+    if (next >= total && pos < total) {
+      logSession();
+      if (planItemId && !planDone.current) {
+        planDone.current = true;
+        void completePlanItem({ itemId: planItemId });
+      }
+    }
   }
 
   function flip() {

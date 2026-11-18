@@ -1,5 +1,7 @@
 import type { ActionResult } from "@/lib/action";
 import type { generateFlashcards } from "@/lib/actions/flashcards";
+import type { createStudyPlan, startPlanActivity } from "@/lib/actions/plans";
+import type { createPracticeTest, submitPractice } from "@/lib/actions/practice";
 import type { createQuiz, explainMistake } from "@/lib/actions/quizzes";
 import type { checkForUpdates } from "@/lib/actions/updates";
 
@@ -9,6 +11,10 @@ type Tasks = {
   flashcards: typeof generateFlashcards;
   explain: typeof explainMistake;
   updates: typeof checkForUpdates;
+  practice: typeof createPracticeTest;
+  gradePractice: typeof submitPractice;
+  plan: typeof createStudyPlan;
+  planActivity: typeof startPlanActivity;
 };
 
 export async function runAiTask<K extends keyof Tasks>(task: K, input: Parameters<Tasks[K]>[0]): Promise<Awaited<ReturnType<Tasks[K]>>> {

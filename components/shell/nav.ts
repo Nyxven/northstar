@@ -2,6 +2,7 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  ClipboardCheck,
   ClipboardList,
   FileText,
   GraduationCap,
@@ -10,6 +11,8 @@ import {
   ListChecks,
   MessageCircle,
   Newspaper,
+  PenLine,
+  Route,
   Settings,
   Timer,
   Award,
@@ -40,11 +43,14 @@ export const NAV: NavGroup[] = [
   {
     label: "Study",
     items: [
-      { href: "/study", label: "Study tracker", icon: BookOpen },
-      { href: "/focus", label: "Focus timer", icon: Timer },
+      { href: "/plans", label: "Study plans", icon: Route },
+      { href: "/whiteboard", label: "Whiteboard", icon: PenLine },
+      { href: "/practice", label: "Practice tests", icon: ClipboardCheck },
       { href: "/flashcards", label: "Flashcards", icon: Layers },
       { href: "/quizzes", label: "Quizzes", icon: ClipboardList },
       { href: "/assistant", label: "Assistant", icon: MessageCircle },
+      { href: "/study", label: "Study tracker", icon: BookOpen },
+      { href: "/focus", label: "Focus timer", icon: Timer },
     ],
   },
 ];

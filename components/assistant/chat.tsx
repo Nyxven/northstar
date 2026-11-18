@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUp, BookOpenCheck, CalendarRange, FileText, FlaskConical, MessageSquarePlus, PanelLeft, School, Square, Trash2, X, type LucideIcon } from "lucide-react";
+import { ArrowUp, BookOpenCheck, CalendarRange, FileText, FlaskConical, MessageSquarePlus, PanelLeft, PenLine, School, Square, Trash2, X, type LucideIcon } from "lucide-react";
 import { deleteConversation } from "@/lib/actions/assistant";
+import { completePlanItem } from "@/lib/actions/plans";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -28,11 +30,16 @@ export function AssistantChat({
   documents,
   aiReady,
   displayName,
+  initialAsk,
+  planItemId,
 }: {
   conversations: Conversation[];
   documents: { id: string; name: string }[];
   aiReady: boolean;
   displayName: string;
+  /** A question to send straight away (from a link, such as a study plan recall activity). */
+  initialAsk?: string;
+  planItemId?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -46,6 +53,8 @@ export function AssistantChat({
   const abortRef = React.useRef<AbortController | null>(null);
   const endRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
+  const planRef = React.useRef(planItemId ?? null);
+  const askedRef = React.useRef(false);
 
   React.useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end", behavior: streaming ? "auto" : "smooth" });
@@ -119,6 +128,10 @@ export function AssistantChat({
         setItems((list) => list.map((m) => (m.id === replyId ? { ...m, content: full } : m)));
       }
       if (!full.trim()) throw new Error("The assistant returned an empty answer. Please try again.");
+      if (planRef.current) {
+        void completePlanItem({ itemId: planRef.current });
+        planRef.current = null;
+      }
     } catch (error) {
       if (controller.signal.aborted) {
         setItems((list) => list.map((m) => (m.id === replyId && !m.content ? { ...m, content: "Stopped.", error: true } : m)));
@@ -132,6 +145,14 @@ export function AssistantChat({
       if (wasNew) router.refresh();
     }
   }
+
+  React.useEffect(() => {
+    if (!initialAsk || !aiReady || askedRef.current) return;
+    askedRef.current = true;
+    window.history.replaceState(null, "", "/assistant");
+    void send(initialAsk);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   const history = (
     <div className="flex h-full flex-col">
@@ -234,7 +255,7 @@ export function AssistantChat({
             </div>
           ) : (
             <div className="mx-auto max-w-2xl space-y-6">
-              {items.map((m) =>
+              {items.map((m, index) =>
                 m.role === "user" ? (
                   <div key={m.id} className="flex justify-end">
                     <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-[14px] text-white">{m.content}</p>
@@ -272,7 +293,16 @@ export function AssistantChat({
                         )}
                       </div>
                       {m.content && !m.error && !(streaming && m.id === items[items.length - 1]?.id) ? (
-                        <div className="mt-1 flex justify-end">
+                        <div className="mt-1 flex justify-end gap-1">
+                          {items[index - 1]?.role === "user" ? (
+                            <Link
+                              href={`/whiteboard?ask=${encodeURIComponent((items[index - 1]?.content ?? "").slice(0, 1500))}`}
+                              className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12px] font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
+                            >
+                              <PenLine className="size-3.5" />
+                              Explain on the whiteboard
+                            </Link>
+                          ) : null}
                           <CopyButton text={m.content} label="Copy answer" />
                         </div>
                       ) : null}

@@ -13,6 +13,7 @@ Last updated: 2026-11-18. Read this first, then [CONTEXT.md](CONTEXT.md) (archit
   - sign-up, onboarding and dashboard
   - applications, documents (private storage), tasks, calendar, study tracker, timer
   - flashcards, AI quiz and flashcard generation, assistant
+  - whiteboard lessons, practice tests and study plans (added 2026-11-18)
   - updates monitor, PWA
 - **Users:** 3 accounts migrated from the first version.
   - One finished onboarding (display name "Raven").
@@ -49,6 +50,37 @@ Last updated: 2026-11-18. Read this first, then [CONTEXT.md](CONTEXT.md) (archit
   seconds have built up.
 - **Settings:** viewer settings live only in the browser's localStorage.
 
+## Whiteboard, practice tests and study plans
+
+These three work like the owner's reference app (Knowunity) but use Northstar's own design and Lumi. Don't copy
+another app's branding or mascot.
+
+- **Whiteboard** (`/whiteboard`): Lumi explains a question out loud while writing it on a board, step by step.
+  - **Format:** the AI answers in JSON Lines: a header line, then one line per step with `say` (spoken) and `write`
+    (board items: heading, label, text, math, list, table, icon, note, answer).
+  - **Parsing:** `lib/whiteboard.ts` parses it on both the server and the board.
+    - It repairs single-backslash LaTeX: `"\frac"` is a valid JSON escape, so the repair runs before every parse.
+    - It copes with pretty-printed or fenced output and with partial lines while streaming.
+  - **Rendering:** `components/whiteboard/math.tsx` draws a LaTeX subset in the handwriting fonts (Kalam and Caveat,
+    in `app/(app)/whiteboard/fonts.ts`). Speech uses the browser's speech synthesis, so it costs nothing.
+  - **Photos:** a photo of a problem goes only to models that accept images (`AI_VISION_MODEL`, or `AI_MODEL` minus
+    text-only models such as `gpt-oss`). Photos are not stored.
+  - **Overlay:** the board renders into `<body>` through a portal. The app shell wraps pages in a transformed element
+    keyed by pathname, so a new board's id goes in `?board=` rather than the path, which would remount the page.
+- **Practice tests** (`/practice`): timed mock exams mixing multiple choice, true/false, short answer and written
+  questions.
+  - **Grading:** objective questions are graded on the server. Written answers are graded by AI against a rubric,
+    with partial credit and feedback.
+  - **Failed grading:** nothing is saved and the answers stay in localStorage, so the student just resubmits.
+  - **Answer key:** it reaches the browser only after the first attempt.
+- **Study plans** (`/plans`): the AI picks topics and the order of activities (learn, flashcards, quiz, review,
+  practice); `assignDates` in `lib/plans.ts` spreads them over the student's study days before the exam.
+  - **Starting activities:** flashcards, quiz and practice create their deck, quiz or test on first start (the
+    `planActivity` task) and keep the link. Learn opens the whiteboard; review opens the assistant with `?ask=`.
+  - **Completion:** finishing an activity calls `markPlanItemDone` (whiteboard route, practice submit, quiz submit,
+    the end of a deck, the first assistant answer). Scores set topic mastery.
+  - **Missed days:** "Move missed activities" reschedules them.
+
 ## Infrastructure (IDs only)
 
 | Service | What | IDs |
@@ -61,6 +93,7 @@ Last updated: 2026-11-18. Read this first, then [CONTEXT.md](CONTEXT.md) (archit
 | Neon | Dev and `rebuild` previews: `dev-rebuild` | `br-curly-violet-b31w5zmp` |
 | Neon | Backup before the rebuild | `backup-pre-rebuild-2026-11-17` |
 | Neon | Backup before go-live | `backup-before-go-live-2026-11-17` (`br-patient-pond-b3vvzvo7`) |
+| Neon | Backup before the study tools migration | `backup-before-study-tools-2026-11-18` (`br-odd-bird-b3yojplx`) |
 | OpenRouter | AI provider | Owner caps spend at $2 |
 | Tavily | Web search for the updates monitor | |
 | Resend | Email | Not set up |

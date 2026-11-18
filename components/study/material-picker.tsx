@@ -33,7 +33,8 @@ export function MaterialPicker({
   decks?: { id: string; name: string }[];
 }) {
   const [mode, setMode] = React.useState<Mode>(initialDeckId ? "deck" : "topic");
-  const [topic, setTopic] = React.useState("");
+  /* Starts from a topic passed in (for example from a link), otherwise empty. */
+  const [topic, setTopic] = React.useState(value?.source === "topic" ? value.topic : "");
   const [text, setText] = React.useState("");
   const [file, setFile] = React.useState<{ name: string; text: string; truncated: boolean } | null>(null);
   const [fileError, setFileError] = React.useState<string | null>(null);

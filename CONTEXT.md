@@ -11,8 +11,9 @@ Last updated: 2026-11-18. New here? Start with [HANDOFF.md](HANDOFF.md). Keep th
   wrapped by `AppShell` and `TimerProvider`). `app/page.tsx` is the public landing page.
 - **`proxy.ts`** (Next 16's middleware) only redirects based on a valid session cookie. It is not the security
   boundary: `lib/auth/guard.ts` re-checks the user in the database on every request.
-- **API routes** exist only where server actions do not fit: streaming chat (`/api/assistant`), AI generation
-  (`/api/ai/[task]`: quiz, flashcards, explain, updates; same `authed()` functions as the actions, called from the
+- **API routes** exist only where server actions do not fit: streaming chat (`/api/assistant`), the streaming
+  whiteboard (`/api/whiteboard`), AI generation (`/api/ai/[task]`: quiz, flashcards, explain, updates, practice,
+  gradePractice, plan, planActivity; same `authed()` functions as the actions, called from the
   client via `runAiTask()` in `lib/ai-task.ts`, with a 300 s limit), file upload tokens and owner-checked downloads
   (`/api/documents/*`), PDF text extraction (`/api/ai/extract`), the cron job (`/api/cron/daily`), and generated icons
   (`/icons/[size]`).
@@ -43,6 +44,9 @@ Schema in `lib/db/schema.ts`, SQL migrations in `drizzle/`, applied by `scripts/
 | `tasks`, `calendar_events` | To-dos (with recurrence) and user-created calendar entries |
 | `study_subjects`, `study_topics`, `study_sessions` | Review structure and time log. `local_date` is the student's own calendar day |
 | `flashcard_decks`, `flashcards`, `flashcard_reviews` | Decks, cards with SM-2 state, review history |
+| `whiteboards` | Saved whiteboard lessons; `sections` (jsonb) holds each question and the steps Lumi wrote |
+| `study_plans`, `study_plan_items` | Plans (topics with mastery 0 to 3) and their dated activities (`kind`, `link` once created, `done_at`) |
+| `practice_tests`, `practice_questions`, `practice_attempts` | Mock exams (optional `plan_id`), questions with answer key and rubric (sent to the browser only after the first attempt), graded attempts with per-question points and feedback |
 | `quizzes`, `quiz_questions`, `quiz_attempts` | Generated quizzes, answer keys (server only), graded attempts |
 | `ai_conversations`, `ai_messages` | Assistant chat history |
 | `announcements`, `saved_announcements`, `monitor_runs` | Shared updates feed, per-user read/saved state, run log |
@@ -73,6 +77,9 @@ production database before the rebuild is on Neon branch `backup-pre-rebuild-202
 | Pomodoro | `components/timer/*` (state persisted as an absolute end time in `localStorage`) |
 | Flashcards + spaced repetition | `components/flashcards/*`, `lib/srs.ts`, `lib/actions/flashcards.ts` |
 | Quizzes | `components/quizzes/*`, `lib/actions/quizzes.ts` |
+| Whiteboard (Lumi explains out loud while writing) | `app/api/whiteboard/route.ts`, `lib/whiteboard.ts` (format and parser), `components/whiteboard/*` |
+| Practice tests (timed mock exams, AI grading) | `lib/actions/practice.ts`, `lib/practice.ts`, `components/practice/*` |
+| Study plans (day-by-day, mastery per topic) | `lib/actions/plans.ts`, `lib/plans.ts`, `components/plans/*` |
 | AI assistant | `app/api/assistant/route.ts`, `components/assistant/*`, `lib/ai.ts` |
 | Updates monitor | `lib/monitor.ts`, `components/updates/feed.tsx`, `app/api/cron/daily/route.ts` |
 | Notifications | `lib/reminders.ts` (14d/7d/48h, idempotent), `components/shell/*` |
@@ -84,7 +91,7 @@ never breaks it until it ends. Colour scales cap at the daily goal so longer stu
 ## Environment variables
 
 See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. Optional: `AI_API_KEY`, `AI_BASE_URL`,
-`AI_MODEL`, `TAVILY_API_KEY`, `MONITOR_SOURCES_PER_RUN`, `BLOB_READ_WRITE_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`,
+`AI_MODEL`, `AI_VISION_MODEL`, `TAVILY_API_KEY`, `MONITOR_SOURCES_PER_RUN`, `BLOB_READ_WRITE_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`,
 `NEXT_PUBLIC_APP_URL`. Validated lazily in `lib/env.ts`; `integrations()` reports which optional features are live.
 
 ## Integrations and their status
