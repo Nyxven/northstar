@@ -235,6 +235,48 @@ export function parseBoard(text: string, final = false): { header: BoardHeader |
 }
 
 /** Plain text for speech: no LaTeX, no dollar signs. */
+/**
+ * Splits what Lumi says into sentences, so speech and the caption move one sentence
+ * at a time. Never splits inside $...$, after "e.g." and similar, or in decimals.
+ */
+export function splitSpeech(text: string): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const pieces: string[] = [];
+  let start = 0;
+  let math = false;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean.charAt(i);
+    if (ch === "$") math = !math;
+    if (math || (ch !== "." && ch !== "!" && ch !== "?")) continue;
+    let end = i + 1;
+    while (end < clean.length && `"')”’]`.includes(clean.charAt(end))) end++;
+    if (clean.charAt(end) !== " " || !/[A-Z0-9"'(“]/.test(clean.charAt(end + 1))) continue;
+    const lastWord = clean.slice(start, end).split(" ").pop() ?? "";
+    if (/^\(?(e\.g|i\.e|vs|dr|mr|mrs|ms|approx)\.$/i.test(lastWord)) continue;
+    pieces.push(clean.slice(start, end));
+    start = end + 1;
+    i = end;
+  }
+  if (start < clean.length) pieces.push(clean.slice(start));
+  /* A very short piece ("Great!") reads better joined to the sentence after it. */
+  const merged: string[] = [];
+  let carry = "";
+  for (const piece of pieces) {
+    const joined = carry ? `${carry} ${piece}` : piece;
+    if (joined.length < 16) carry = joined;
+    else {
+      merged.push(joined);
+      carry = "";
+    }
+  }
+  if (carry) {
+    if (merged.length) merged[merged.length - 1] += ` ${carry}`;
+    else merged.push(carry);
+  }
+  return merged;
+}
+
 export function speakable(text: string) {
   return text
     .replace(/\$/g, "")

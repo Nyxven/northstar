@@ -6,18 +6,29 @@ import { useRouter } from "next/navigation";
 import { Camera, Download, LocateFixed, MoreHorizontal, Pause, Play, Plus, RotateCcw, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { deleteWhiteboard } from "@/lib/actions/whiteboards";
 import { cn } from "@/lib/utils";
-import { parseBoard, speakable, type BoardSection } from "@/lib/whiteboard";
+import { parseBoard, speakable, splitSpeech, type BoardSection } from "@/lib/whiteboard";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Mascot, type MascotMood } from "@/components/ui/mascot";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import { AskBar } from "./ask-bar";
 import { BoardItemView, writeDuration } from "./items";
+import { RichText } from "./math";
 
 export type BoardData = { id: string; title: string; sections: BoardSection[] };
 type LiveSection = BoardSection & { streaming?: boolean; error?: string };
 /** The item being written now. `it: -1` means the step has started but nothing is written yet. */
 type Cursor = { s: number; st: number; it: number };
+/** What Lumi is saying: the step's sentences and the one being spoken. `id` changes with each step. */
+type Speech = { id: number; parts: string[]; at: number };
+
+/*
+ * From the lg breakpoint Lumi's speech bubble sits in a column on the right. The board
+ * and the ask bar move left only as far as needed to keep clear of it:
+ * padding = max(0, 2 × 18.5rem + 50rem − 100vw), where 50rem is the board's width.
+ */
+const CLEAR_RAIL = "lg:pr-[max(0px,calc(87rem_-_100vw))]";
+const CLEAR_RAIL_BAR = "lg:pr-[calc(1.25rem_+_max(0px,calc(87rem_-_100vw)))]";
 
 const SOUND_KEY = "northstar.whiteboard.sound";
 
@@ -66,7 +77,7 @@ export function Board({
   const [busy, setBusy] = React.useState(false);
   const [sound, setSound] = React.useState(true);
   const [follow, setFollow] = React.useState(true);
-  const [caption, setCaption] = React.useState("");
+  const [speech, setSpeech] = React.useState<Speech | null>(null);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   /* Rendered into <body>: the page wrapper keeps a transform, which would pin a fixed overlay inside it. */
   const [host, setHost] = React.useState<HTMLElement | null>(null);
@@ -84,6 +95,7 @@ export function Board({
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const mounted = React.useRef(false);
   const asked = React.useRef(false);
+  const speechId = React.useRef(0);
 
   function commit(next: LiveSection[]) {
     sectionsRef.current = next;
@@ -122,11 +134,26 @@ export function Board({
       window.setTimeout(check, 250);
     });
 
-  function speak(text: string, token: number): Promise<void> {
+  /** Says a step one sentence at a time, moving the speech bubble along with it. */
+  async function speak(text: string, token: number) {
+    const parts = splitSpeech(text);
+    if (parts.length === 0) return setSpeech(null);
+    const id = ++speechId.current;
+    for (const [at, part] of parts.entries()) {
+      if (token !== runRef.current) return;
+      setSpeech({ id, parts, at });
+      /* Holds here while paused, so the next sentence doesn't start under a paused board. */
+      await wait(1, token);
+      if (token !== runRef.current) return;
+      await speakSentence(part, token);
+    }
+  }
+
+  function speakSentence(text: string, token: number): Promise<void> {
     const words = text.split(/\s+/).filter(Boolean).length;
     const estimate = words * 380 + 500;
     const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
-    /* Muted: give roughly the time it takes to read the caption. */
+    /* Muted: give roughly the time it takes to read the sentence. */
     if (!soundRef.current || !synth || !text) return wait(Math.min(estimate, 8000) * 0.8, token);
     return new Promise<void>((resolve) => {
       let settled = false;
@@ -172,7 +199,6 @@ export function Board({
         }
         break;
       }
-      setCaption(step.say);
       setCursor({ s, st, it: -1 });
       const talking = speak(step.say, token);
       for (const [it, item] of step.write.entries()) {
@@ -188,7 +214,7 @@ export function Board({
     if (token === runRef.current) {
       setCursor(null);
       setPlaying(false);
-      setCaption("");
+      setSpeech(null);
     }
   }
 
@@ -199,7 +225,7 @@ export function Board({
     setPaused(false);
     setPlaying(false);
     setCursor(null);
-    setCaption("");
+    setSpeech(null);
   }
 
   function togglePause() {
@@ -382,7 +408,7 @@ export function Board({
   const thinking = Boolean(busy && live?.streaming && cursor && cursor.s === sections.length - 1 && cursor.st >= live.steps.length);
   const failed = Boolean(live?.error);
   const mood: MascotMood = failed ? "oops" : thinking ? "thinking" : playing ? "happy" : "idle";
-  const speaking = playing && !paused && sound && Boolean(caption);
+  const speaking = playing && !paused && sound && Boolean(speech);
   const boardTitle = title || sections[0]?.title || sections[0]?.question || "Whiteboard";
 
   if (!host) return null;
@@ -475,13 +501,16 @@ export function Board({
         </div>
       </div>
 
+      {speech ? <SpeechBubble key={speech.id} parts={speech.parts} at={speech.at} paused={paused} /> : null}
+
       <div
         ref={scrollRef}
-        className="wb-scroll wb-dots flex-1 overflow-y-auto overscroll-contain"
+        className={cn("wb-scroll wb-dots flex-1 overflow-y-auto overscroll-contain", CLEAR_RAIL)}
         onWheel={userScrolled}
         onTouchMove={userScrolled}
       >
-        <div className="wb-print wb-hand mx-auto max-w-[50rem] px-5 pb-60 pt-24 sm:px-12 sm:pt-28">
+        {/* Below lg the bubble hangs under the top bar, so the board starts lower to stay clear of it. */}
+        <div className="wb-print wb-hand mx-auto max-w-[50rem] px-5 pb-60 pt-40 sm:px-12 lg:pt-28">
           {sections.length === 0 ? <EmptyBoard /> : null}
           {sections.map((section, s) => {
             if (cursor && s > cursor.s) return null;
@@ -534,16 +563,13 @@ export function Board({
         </div>
       </div>
 
-      <div className="wb-chrome pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--wb-bg)] via-[var(--wb-bg)]/70 to-transparent p-3 pt-10 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 sm:pt-12">
-        <div className="pointer-events-auto mx-auto max-w-2xl space-y-2">
-          {caption ? (
-            <p
-              aria-live="polite"
-              className="mx-auto line-clamp-3 w-fit max-w-full rounded-2xl bg-[var(--wb-chrome)]/92 px-4 py-2 text-center font-sans text-[13.5px] leading-snug text-white shadow-pop backdrop-blur"
-            >
-              {caption}
-            </p>
-          ) : null}
+      <div
+        className={cn(
+          "wb-chrome pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--wb-bg)] via-[var(--wb-bg)]/70 to-transparent p-3 pt-10 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 sm:pt-12",
+          CLEAR_RAIL_BAR,
+        )}
+      >
+        <div className="pointer-events-auto mx-auto max-w-2xl">
           <AskBar onAsk={(q, img) => void ask(q, img)} disabled={busy} placeholder={sections.length ? "Ask a follow-up…" : "Ask anything…"} autoFocus={!initialAsk && sections.length === 0} />
         </div>
       </div>
@@ -585,6 +611,53 @@ function ChromeButton({ label, pressed, children, className, ...props }: React.C
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * Lumi's speech bubble, hanging from the avatar in the top right corner. On large
+ * screens it shows the whole step with the sentence being spoken picked out; on
+ * smaller screens only the current sentence, so it stays small.
+ */
+function SpeechBubble({ parts, at, paused }: { parts: string[]; at: number; paused: boolean }) {
+  const boxRef = React.useRef<HTMLDivElement>(null);
+
+  /* Keep the current sentence in view when a long step scrolls inside the bubble. */
+  React.useEffect(() => {
+    const box = boxRef.current;
+    const current = box?.querySelector<HTMLElement>(`[data-part="${at}"]`);
+    if (!box || !current || box.scrollHeight <= box.clientHeight) return;
+    const top = current.offsetTop;
+    const bottom = top + current.offsetHeight;
+    if (top < box.scrollTop || bottom > box.scrollTop + box.clientHeight) box.scrollTo({ top: Math.max(0, top - 12), behavior: "smooth" });
+  }, [at]);
+
+  return (
+    <div className="wb-chrome wb-bubble pointer-events-auto absolute right-3 top-[4.25rem] z-20 w-[min(22rem,calc(100%-1.5rem))] sm:right-5 sm:top-[5.25rem] lg:w-[18rem] xl:w-[19.5rem]">
+      <span aria-hidden className="absolute -top-1.5 right-4 size-3.5 rotate-45 rounded-[3px] bg-[var(--wb-chrome)] sm:right-[17px]" />
+      <div
+        ref={boxRef}
+        aria-live="polite"
+        className="relative max-h-[7.75rem] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--wb-chrome)] px-4 py-3 font-sans text-[14px] leading-relaxed text-white shadow-pop ring-1 ring-white/10 lg:max-h-[calc(100dvh-15rem)] lg:text-[15px]"
+      >
+        {parts.map((part, i) => (
+          <span
+            key={i}
+            data-part={i}
+            className={cn(
+              "transition-colors duration-300",
+              i === at ? "text-white" : "hidden lg:inline",
+              i < at && "text-white/65",
+              i > at && "text-white/45",
+            )}
+          >
+            <RichText text={part} />
+            {i < parts.length - 1 ? " " : null}
+          </span>
+        ))}
+        {paused ? <span className="mt-1.5 block text-[11.5px] font-semibold uppercase tracking-wide text-white/50">Paused</span> : null}
+      </div>
+    </div>
   );
 }
 

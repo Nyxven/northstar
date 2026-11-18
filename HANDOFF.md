@@ -63,6 +63,12 @@ another app's branding or mascot.
     - It copes with pretty-printed or fenced output and with partial lines while streaming.
   - **Rendering:** `components/whiteboard/math.tsx` draws a LaTeX subset in the handwriting fonts (Kalam and Caveat,
     in `app/(app)/whiteboard/fonts.ts`). Speech uses the browser's speech synthesis, so it costs nothing.
+  - **Speech bubble:** Lumi speaks one sentence at a time (`splitSpeech` in `lib/whiteboard.ts`). The words appear in a
+    bubble under Lumi's avatar, top right, not over the ask bar.
+    - From the `lg` breakpoint the bubble is a right-hand column showing the whole step, with the current sentence
+      highlighted. The board and ask bar shift left only when the screen is too narrow to fit both (`CLEAR_RAIL` in
+      `board.tsx`).
+    - On smaller screens it shows only the current sentence, and the board starts lower to leave room for it.
   - **Photos:** a photo of a problem goes only to models that accept images (`AI_VISION_MODEL`, or `AI_MODEL` minus
     text-only models such as `gpt-oss`). Photos are not stored.
   - **Overlay:** the board renders into `<body>` through a portal. The app shell wraps pages in a transformed element
