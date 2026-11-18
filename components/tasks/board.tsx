@@ -189,7 +189,7 @@ export function TaskBoard({ tasks, context }: { tasks: TaskRow[]; context: TaskF
 
       <Panel className="overflow-hidden">
         {groups[tab].length === 0 ? (
-          <EmptyState icon={<CircleCheckBig />} title={empty[tab].title} description={empty[tab].description} />
+          <EmptyState mascot="happy" icon={<CircleCheckBig />} title={empty[tab].title} description={empty[tab].description} />
         ) : (
           <ul className="divide-y divide-line">
             {groups[tab].map((task) => (

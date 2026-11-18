@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Mascot, type MascotMood } from "@/components/ui/mascot";
 import type { Tone } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -84,12 +85,15 @@ export function SectionTitle({
 
 export function EmptyState({
   icon,
+  mascot,
   title,
   description,
   action,
   className,
 }: {
   icon?: React.ReactNode;
+  /** Shows Lumi with this mood instead of the icon. */
+  mascot?: MascotMood;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -97,7 +101,9 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-center px-6 py-12 text-center", className)}>
-      {icon ? (
+      {mascot ? (
+        <Mascot mood={mascot} className="mb-3 size-16" />
+      ) : icon ? (
         <div className="mb-4 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent-text [&_svg]:size-5">
           {icon}
         </div>

@@ -226,7 +226,7 @@ export function CalendarView({
           ) : null}
           {agendaDays.length === 0 ? (
             <Panel>
-              <EmptyState icon={<CalendarPlus />} title="Nothing in the next 60 days" description="Deadlines, exam dates, tasks and your own events will line up here in order." />
+              <EmptyState mascot="idle" icon={<CalendarPlus />} title="Nothing in the next 60 days" description="Deadlines, exam dates, tasks and your own events will line up here in order." />
             </Panel>
           ) : (
             agendaDays.map(([date, dayItems]) => (

@@ -11,7 +11,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
   }, [error]);
 
   return (
-    <EmptyState
+    <EmptyState mascot="oops"
       className="py-24"
       icon={<TriangleAlert />}
       title="Something went wrong loading this page"

@@ -262,7 +262,7 @@ export function ApplicationsBrowser({
 
       {!hasAny && !showArchived ? (
         <Panel>
-          <EmptyState
+          <EmptyState mascot="idle"
             icon={<GraduationCap />}
             title={scope === "scholarship" ? "No scholarships tracked yet" : "Nothing in your tracker yet"}
             description={

@@ -62,7 +62,7 @@ export function QuizList({ quizzes, trend }: { quizzes: QuizSummary[]; trend: { 
   if (quizzes.length === 0) {
     return (
       <Panel>
-        <EmptyState
+        <EmptyState mascot="happy"
           icon={<ClipboardList />}
           title="No quizzes yet"
           description="Generate a quiz from a topic, your notes, a PDF or a flashcard deck. You get your score, explanations and the topics to review."

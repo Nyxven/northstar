@@ -27,7 +27,7 @@ export function NotificationList({ items }: { items: Item[] }) {
   if (items.length === 0) {
     return (
       <Panel>
-        <EmptyState icon={<Bell />} title="No notifications" description="Reminders appear here as deadlines, exams and tasks approach." />
+        <EmptyState mascot="idle" icon={<Bell />} title="No notifications" description="Reminders appear here as deadlines, exams and tasks approach." />
       </Panel>
     );
   }

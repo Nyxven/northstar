@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, RotateCcw, Shuffle } from "lucide-react";
+import { ArrowLeft, RotateCcw, Shuffle } from "lucide-react";
 import { finishFlashcardSession, reviewCard } from "@/lib/actions/flashcards";
 import { RATINGS, schedule, describeInterval, type Rating } from "@/lib/srs";
 import { cn, plural } from "@/lib/utils";
 import { Button, buttonClass } from "@/components/ui/button";
 import { fireConfetti } from "@/components/ui/confetti";
+import { Mascot } from "@/components/ui/mascot";
 import { Progress } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 
@@ -98,10 +99,8 @@ export function StudySession({ deck, cards, mode }: { deck: { id: string; name: 
     const total = counts.again + counts.hard + counts.good + counts.easy;
     return (
       <div className="mx-auto max-w-md py-10 text-center">
-        <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-green-soft text-green">
-          <Check className="size-7" />
-        </div>
-        <h1 className="mt-5 text-2xl font-semibold tracking-tight">{total === 0 ? "Nothing due right now" : "Session complete"}</h1>
+        <Mascot mood={total === 0 ? "idle" : "happy"} className="mx-auto size-20" />
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight">{total === 0 ? "Nothing due right now" : "Session complete"}</h1>
         <p className="mt-2 text-sm text-muted">
           {total === 0
             ? "Every card in this deck is scheduled for later. You can still practise all of them."

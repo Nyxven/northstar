@@ -145,7 +145,7 @@ export function UpdatesFeed({
 
       {filtered.length === 0 ? (
         <Panel>
-          <EmptyState
+          <EmptyState mascot="thinking"
             icon={<Newspaper />}
             title={items.length === 0 ? "No updates collected yet" : "Nothing here"}
             description={

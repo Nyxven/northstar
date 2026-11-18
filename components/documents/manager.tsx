@@ -377,7 +377,7 @@ export function DocumentManager({
 
           <Panel className="overflow-hidden">
             {documents.length === 0 ? (
-              <EmptyState icon={<FolderOpen />} title="No documents yet" description="Keep your Form 137, report cards, certificates and essays here so they are ready when an application opens." />
+              <EmptyState mascot="idle" icon={<FolderOpen />} title="No documents yet" description="Keep your Form 137, report cards, certificates and essays here so they are ready when an application opens." />
             ) : filtered.length === 0 ? (
               <EmptyState title="No matches" description="Try a different search or category." />
             ) : (

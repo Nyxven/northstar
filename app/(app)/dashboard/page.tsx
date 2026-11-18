@@ -16,6 +16,7 @@ import {
 import { DateChip } from "@/components/applications/browser";
 import { CountUp, GoalRing, PriorityList, WeekBars } from "@/components/dashboard/widgets";
 import { buttonClass } from "@/components/ui/button";
+import { MASCOT_NAME, Mascot, type MascotMood } from "@/components/ui/mascot";
 import { EmptyState, Panel, SectionTitle } from "@/components/ui/primitives";
 import { requireOnboardedUser } from "@/lib/auth/guard";
 import { greetingName } from "@/lib/constants";
@@ -40,7 +41,7 @@ const QUICK_ACTIONS = [
   { href: "/focus", label: "Start Pomodoro", icon: Timer },
   { href: "/flashcards?new=1", label: "Create flashcards", icon: Layers },
   { href: "/quizzes/new", label: "Generate quiz", icon: ClipboardList },
-  { href: "/assistant", label: "Ask the assistant", icon: MessageCircle },
+  { href: "/assistant", label: `Ask ${MASCOT_NAME}`, icon: MessageCircle },
 ];
 
 export default async function DashboardPage() {
@@ -64,9 +65,23 @@ export default async function DashboardPage() {
     { label: "Tasks due today", value: stats.tasksToday, href: "/tasks" },
   ];
 
+  /* What Lumi says on the dashboard, from the most to the least pressing. */
+  const goalMet = study.todayMinutes >= study.goalMinutes && study.goalMinutes > 0;
+  const lumi: { mood: MascotMood; line: string } =
+    goalMet
+      ? { mood: "happy", line: study.currentStreak > 1 ? `Goal done! That's a ${study.currentStreak}-day streak. 🔥` : "Daily goal done. Nice work!" }
+      : stats.tasksToday > 0
+        ? { mood: "idle", line: `${plural(stats.tasksToday, "task")} today. Let's start with the first one.` }
+        : study.currentStreak > 0
+          ? { mood: "idle", line: `Keep your ${plural(study.currentStreak, "day")} streak going today!` }
+          : stats.applications + stats.scholarships === 0
+            ? { mood: "happy", line: "Add your first school or scholarship and I'll track the dates." }
+            : { mood: "happy", line: "A quiet day. Want a quick quiz to stay sharp?" };
+
   return (
     <>
-      <header className="mb-7">
+      <header className="mb-7 flex items-start justify-between gap-4">
+        <div className="min-w-0">
         <p className="text-[13px] text-muted">{formatDate(user.today, "long")}</p>
         <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
           {greeting(hourIn(user.timezone))}, <span className="font-display font-normal italic text-accent-text">{greetingName(user.displayName)}</span>
@@ -74,6 +89,20 @@ export default async function DashboardPage() {
         <p className="mt-1.5 text-sm text-muted">
           {summary.length > 0 ? `${summary.join(" · ")}.` : "Nothing urgent today. A good day to get ahead."}
         </p>
+        </div>
+        <Link
+          href="/assistant"
+          className="group hidden shrink-0 items-center gap-2.5 sm:flex"
+          aria-label={`${lumi.line} Open ${MASCOT_NAME}, the study assistant`}
+        >
+          <span className="max-w-52 rounded-2xl rounded-br-md border border-line bg-surface px-3.5 py-2 text-[13px] leading-snug text-muted shadow-[var(--shadow)] transition-colors group-hover:border-line-strong group-hover:text-fg">
+            {lumi.line}
+          </span>
+          <Mascot mood={lumi.mood} className="size-16" />
+        </Link>
+        <Link href="/assistant" className="shrink-0 sm:hidden" aria-label={`${lumi.line} Open ${MASCOT_NAME}, the study assistant`} title={lumi.line}>
+          <Mascot mood={lumi.mood} className="size-12" />
+        </Link>
       </header>
 
       <section aria-label="Overview" className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
@@ -112,7 +141,7 @@ export default async function DashboardPage() {
             </SectionTitle>
             <Panel className="overflow-hidden">
               {data.priorities.length === 0 ? (
-                <EmptyState icon={<CalendarCheck />} title="You are clear for today" description="No tasks, deadlines or review sessions need you right now." className="py-9" />
+                <EmptyState mascot="happy" icon={<CalendarCheck />} title="You are clear for today" description="No tasks, deadlines or review sessions need you right now." className="py-9" />
               ) : (
                 <PriorityList priorities={data.priorities} />
               )}

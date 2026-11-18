@@ -72,7 +72,7 @@ export function DeckList({
 
       {decks.length === 0 ? (
         <Panel>
-          <EmptyState
+          <EmptyState mascot="happy"
             icon={<Layers />}
             title="No flashcard decks yet"
             description="Make cards yourself, or let the assistant draft them from a topic, your notes or a PDF. Review uses spaced repetition, so hard cards come back sooner."

@@ -9,6 +9,7 @@ import { runAiTask } from "@/lib/ai-task";
 import { cn, plural } from "@/lib/utils";
 import { Button, buttonClass } from "@/components/ui/button";
 import { fireConfetti } from "@/components/ui/confetti";
+import { Mascot } from "@/components/ui/mascot";
 import { Input } from "@/components/ui/field";
 import { Badge, Panel, Progress, SectionTitle } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
@@ -169,6 +170,7 @@ export function QuizResults({
         Quizzes
       </Link>
       <Panel className="mb-6 flex flex-wrap items-center gap-6 p-5">
+        <Mascot mood={pct >= 80 ? "happy" : pct >= 50 ? "idle" : "thinking"} className="size-16 shrink-0" />
         <div>
           <p className="text-xs text-muted">{quiz.title}</p>
           <p className="mt-1 text-4xl font-semibold tracking-tight">

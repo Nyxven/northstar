@@ -26,7 +26,9 @@ Last updated: 2026-11-18. Read this first, then [CONTEXT.md](CONTEXT.md) (archit
     and `STAR_PATH` in `components/ui/logo.tsx` (in-app mark).
   - After changing icons, bump `VERSION` in `public/sw.js` so installed apps refresh their cached copy.
 - **Mascot:** Lumi, an original star spirit (`components/ui/mascot.tsx`), with moods `idle`, `thinking`, `happy` and
-  `oops`. It appears as the assistant's avatar and in onboarding.
+  `oops`. It appears in the assistant (avatar and welcome), onboarding, the dashboard greeting (a short
+  message chosen in `app/(app)/dashboard/page.tsx`), quiz results, the end of a flashcard session, the main empty
+  screens (`EmptyState`'s `mascot` prop), and the error, 404 and offline pages.
   - The owner asked for Marshadow, but that character belongs to Nintendo, Game Freak and The Pokémon Company and
     can't be used, so Lumi is original. Don't swap in licensed characters.
 - **Assistant answers:** `components/assistant/markdown.tsx` renders callouts (`> **Tip:**`, `> **Watch out:**`,

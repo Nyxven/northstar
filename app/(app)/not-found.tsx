@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/primitives";
 
 export default function NotFound() {
   return (
-    <EmptyState
+    <EmptyState mascot="thinking"
       className="py-24"
       icon={<Compass />}
       title="We could not find that"

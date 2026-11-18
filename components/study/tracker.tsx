@@ -162,7 +162,7 @@ export function StudyTracker({
             </SectionTitle>
             <Panel className="overflow-hidden">
               {subjects.length === 0 ? (
-                <EmptyState
+                <EmptyState mascot="idle"
                   icon={<BookOpen />}
                   title="No subjects yet"
                   description="Add the subjects your entrance exams cover, then break each into topics you can tick off as you review."
