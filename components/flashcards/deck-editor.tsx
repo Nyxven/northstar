@@ -3,11 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Search, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Search, Sparkles, Trash2, X } from "lucide-react";
 import { addCards, deleteCard, deleteDeck, resetDeckProgress, saveCard, saveDeck } from "@/lib/actions/flashcards";
 import { runAiTask } from "@/lib/ai-task";
 import { describeInterval } from "@/lib/srs";
-import { plural } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
+import { FlashcardViewer, type ViewerHandle } from "@/components/flashcards/card-viewer";
 import { MaterialPicker, type MaterialChoice } from "@/components/study/material-picker";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
@@ -40,10 +41,14 @@ export function DeckEditor({
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [generateOpen, setGenerateOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [adding, setAdding] = React.useState(cards.length === 0);
+  const [currentId, setCurrentId] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
   const frontRef = React.useRef<HTMLTextAreaElement>(null);
+  const viewerRef = React.useRef<ViewerHandle>(null);
 
   const due = cards.filter((c) => c.due).length;
+  const numbers = new Map(cards.map((c, i) => [c.id, i + 1]));
   const filtered = cards.filter((c) => {
     const needle = query.trim().toLowerCase();
     return !needle || c.front.toLowerCase().includes(needle) || c.back.toLowerCase().includes(needle);
@@ -118,98 +123,143 @@ export function DeckEditor({
         </div>
       </header>
 
-      <Panel className="mb-6 p-4">
-        <form onSubmit={addCard} className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Front" htmlFor="card-front">
-              <Textarea ref={frontRef} id="card-front" value={front} onChange={(e) => setFront(e.target.value)} rows={2} maxLength={2000} placeholder="Question or term" className="min-h-16" />
-            </Field>
-            <Field label="Back" htmlFor="card-back">
-              <Textarea
-                id="card-back"
-                value={back}
-                onChange={(e) => setBack(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) addCard(e);
-                }}
-                rows={2}
-                maxLength={2000}
-                placeholder="Answer or definition"
-                className="min-h-16"
-              />
-            </Field>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <p className="hidden text-xs text-faint sm:block">Ctrl + Enter adds the card.</p>
-            <div className="flex gap-2">
-              {aiReady ? (
-                <Button variant="ghost" onClick={() => setGenerateOpen(true)}>
-                  <Sparkles className="size-4" />
-                  Generate
-                </Button>
-              ) : null}
-              <Button type="submit" variant="primary" loading={pending} disabled={!front.trim() || !back.trim()}>
-                <Plus className="size-4" />
-                Add card
-              </Button>
-            </div>
-          </div>
-        </form>
-      </Panel>
+      {cards.length > 0 ? (
+        <FlashcardViewer
+          ref={viewerRef}
+          deckId={deck.id}
+          cards={cards}
+          onCurrentChange={setCurrentId}
+          onEdit={(id) => setEditing(cards.find((c) => c.id === id) ?? null)}
+        />
+      ) : null}
 
-      {cards.length > 6 ? (
-        <div className="relative mb-3 max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden="true" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search cards" aria-label="Search cards" className="pl-9" />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15px] font-semibold tracking-tight">
+          Cards in this deck <span className="tabular ml-1 font-normal text-muted">{cards.length}</span>
+        </h2>
+        <div className="flex items-center gap-2">
+          {cards.length > 6 ? (
+            <div className="relative w-40 sm:w-56">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden="true" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search cards" aria-label="Search cards" className="h-8.5 pl-9 text-[13px]" />
+            </div>
+          ) : null}
+          {cards.length > 0 ? (
+            <Button
+              variant={adding ? "ghost" : "secondary"}
+              size="sm"
+              aria-expanded={adding}
+              onClick={() => {
+                setAdding(!adding);
+                if (!adding) requestAnimationFrame(() => frontRef.current?.focus());
+              }}
+            >
+              {adding ? <X className="size-3.5" /> : <Plus className="size-3.5" />}
+              {adding ? "Close" : "Add card"}
+            </Button>
+          ) : null}
         </div>
+      </div>
+
+      {adding ? (
+        <Panel className="mb-3 p-4">
+          <form onSubmit={addCard} className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Front" htmlFor="card-front">
+                <Textarea ref={frontRef} id="card-front" value={front} onChange={(e) => setFront(e.target.value)} rows={2} maxLength={2000} placeholder="Question or term" className="min-h-16" />
+              </Field>
+              <Field label="Back" htmlFor="card-back">
+                <Textarea
+                  id="card-back"
+                  value={back}
+                  onChange={(e) => setBack(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) addCard(e);
+                  }}
+                  rows={2}
+                  maxLength={2000}
+                  placeholder="Answer or definition"
+                  className="min-h-16"
+                />
+              </Field>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <p className="hidden text-xs text-faint sm:block">Ctrl + Enter adds the card.</p>
+              <div className="flex gap-2">
+                {aiReady ? (
+                  <Button variant="ghost" onClick={() => setGenerateOpen(true)}>
+                    <Sparkles className="size-4" />
+                    Generate
+                  </Button>
+                ) : null}
+                <Button type="submit" variant="primary" loading={pending} disabled={!front.trim() || !back.trim()}>
+                  <Plus className="size-4" />
+                  Add card
+                </Button>
+              </div>
+            </div>
+          </form>
+        </Panel>
       ) : null}
 
       <Panel className="overflow-hidden">
         {cards.length === 0 ? (
-          <EmptyState title="This deck is empty" description="Add your first card above. Short, one-idea cards are easiest to remember." />
+          <EmptyState mascot="idle" title="This deck is empty" description="Add your first card above. Short, one-idea cards are easiest to remember." />
         ) : filtered.length === 0 ? (
           <EmptyState title="No matching cards" />
         ) : (
-          <ul className="divide-y divide-line">
-            {filtered.map((card) => (
-              <li key={card.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                <p className="whitespace-pre-wrap text-[13.5px] font-medium">{card.front}</p>
-                <p className="col-start-1 whitespace-pre-wrap text-[13.5px] text-muted sm:col-start-auto">{card.back}</p>
-                <div className="col-start-2 row-span-2 row-start-1 flex items-center gap-1 sm:col-start-auto sm:row-span-1">
-                  {card.reps > 0 ? (
-                    <Badge tone={card.due ? "blue" : "neutral"} className="hidden sm:inline-flex">
-                      {card.due ? "Due" : describeInterval(card.intervalDays)}
-                    </Badge>
-                  ) : (
-                    <Badge className="hidden sm:inline-flex">New</Badge>
-                  )}
-                  <Menu
-                    trigger={
-                      <Button variant="ghost" size="icon" className="size-8" aria-label="Card actions">
-                        <MoreHorizontal className="size-4" />
-                      </Button>
-                    }
+          <ol className="divide-y divide-line">
+            {filtered.map((card) => {
+              const current = card.id === currentId;
+              return (
+                <li key={card.id} className={cn("flex items-start gap-1 pr-2 transition-colors duration-200", current ? "bg-accent-soft" : "hover:bg-hover/50")}>
+                  <button
+                    type="button"
+                    onClick={() => viewerRef.current?.show(card.id)}
+                    title="Show this card in the flashcards"
+                    aria-current={current || undefined}
+                    className="grid min-w-0 flex-1 grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 gap-y-0.5 py-2.5 pl-3 text-left sm:grid-cols-[1.75rem_minmax(0,2fr)_minmax(0,3fr)] sm:gap-x-4 sm:pl-4"
                   >
-                    <MenuItem icon={<Pencil />} onSelect={() => setEditing(card)}>
-                      Edit
-                    </MenuItem>
-                    <MenuItem
-                      icon={<Trash2 />}
-                      danger
-                      onSelect={() =>
-                        startTransition(async () => {
-                          const result = await deleteCard({ id: card.id });
-                          if (!result.ok) toast.error(result.error);
-                        })
+                    <span className={cn("tabular pt-px text-[12px]", current ? "font-semibold text-accent-text" : "text-faint")}>{numbers.get(card.id)}</span>
+                    <span className="whitespace-pre-wrap break-words text-[13.5px] font-medium">{card.front}</span>
+                    <span className="col-start-2 whitespace-pre-wrap break-words text-[13px] text-muted sm:col-start-3 sm:border-l sm:border-line sm:pl-4">{card.back}</span>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-1 py-1.5">
+                    {card.reps > 0 ? (
+                      <Badge tone={card.due ? "blue" : "neutral"} className="hidden sm:inline-flex">
+                        {card.due ? "Due" : describeInterval(card.intervalDays)}
+                      </Badge>
+                    ) : (
+                      <Badge className="hidden sm:inline-flex">New</Badge>
+                    )}
+                    <Menu
+                      trigger={
+                        <Button variant="ghost" size="icon" className="size-8" aria-label="Card actions">
+                          <MoreHorizontal className="size-4" />
+                        </Button>
                       }
                     >
-                      Delete
-                    </MenuItem>
-                  </Menu>
-                </div>
-              </li>
-            ))}
-          </ul>
+                      <MenuItem icon={<Pencil />} onSelect={() => setEditing(card)}>
+                        Edit
+                      </MenuItem>
+                      <MenuItem
+                        icon={<Trash2 />}
+                        danger
+                        onSelect={() =>
+                          startTransition(async () => {
+                            const result = await deleteCard({ id: card.id });
+                            if (!result.ok) toast.error(result.error);
+                          })
+                        }
+                      >
+                        Delete
+                      </MenuItem>
+                    </Menu>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         )}
       </Panel>
 

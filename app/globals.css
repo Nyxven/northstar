@@ -192,6 +192,22 @@
   transform: rotateY(180deg);
 }
 
+/* A new flashcard slides in from the side it came from. */
+.card-in-next {
+  animation: card-in-next 0.3s var(--ease-out-soft) both;
+}
+.card-in-prev {
+  animation: card-in-prev 0.3s var(--ease-out-soft) both;
+}
+@keyframes card-in-next {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes card-in-prev {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
 /* Assistant answers */
 .prose-chat {
   line-height: 1.7;

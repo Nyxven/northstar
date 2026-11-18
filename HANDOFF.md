@@ -35,6 +35,20 @@ Last updated: 2026-11-18. Read this first, then [CONTEXT.md](CONTEXT.md) (archit
   `> **Remember:**`, `> **Try it:**`), formula cards (a line that is only `inline code`), tables, numbered step badges
   and code blocks with copy buttons. The assistant prompt in `app/api/assistant/route.ts` tells the model to use them.
 
+## Flashcards
+
+- **Deck page** (`/flashcards/[id]`) opens with a flip-through viewer (`components/flashcards/card-viewer.tsx`):
+  - click, tap or Space flips; the arrow keys, the arrow buttons or a swipe move between cards
+  - shuffle, answers first, full screen and read aloud
+  - "Track progress" sorts cards into Know and Still learning, then offers another round with only the cards still
+    being learned
+- **Card list:** below the viewer, a compact list shows every card with its answer. Clicking a row shows that card in
+  the viewer.
+- **Scheduling:** the viewer never changes spaced-repetition schedules; that stays in the Study session
+  (`/flashcards/[id]/study`). It does record study time through `finishFlashcardSession`, but only once at least 45
+  seconds have built up.
+- **Settings:** viewer settings live only in the browser's localStorage.
+
 ## Infrastructure (IDs only)
 
 | Service | What | IDs |
