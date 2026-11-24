@@ -15,16 +15,17 @@ import {
   List,
   MoreHorizontal,
   Plus,
+  Radar,
   Search,
   Trash2,
 } from "lucide-react";
 import { deleteApplication, setApplicationArchived, setApplicationStatus } from "@/lib/actions/applications";
 import type { ApplicationSummary } from "@/lib/admissions";
-import { CATEGORIES, categoryLabel, statusTone, type Category } from "@/lib/constants";
-import { addMonths, formatDate, monthLabel, relativeDay, startOfMonth, urgency } from "@/lib/dates";
+import { CATEGORIES, SETTLED_STATUSES, categoryLabel, statusTone, type Category } from "@/lib/constants";
+import { addMonths, daysBetween, formatDate, monthLabel, relativeDay, startOfMonth, urgency } from "@/lib/dates";
 import { cn, hostname } from "@/lib/utils";
 import { KIND_META, MonthGrid, type CalendarItem } from "@/components/calendar/month-grid";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { fireConfetti } from "@/components/ui/confetti";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/field";
@@ -124,6 +125,84 @@ function subtitle(app: ApplicationSummary) {
   return app.program ?? "";
 }
 
+/** Shown in the date column when there is no upcoming date: what the tracker knows about the period. */
+function periodNote(app: ApplicationSummary) {
+  const t = app.tracked;
+  if (!t) return null;
+  if (t.state === "closed") return t.deadline ? `Closed ${formatDate(t.deadline.date, "short")}` : "Applications closed";
+  if (t.state === "rolling") return "Open all year";
+  if (t.state === "upcoming" && t.opensOn) return `Opens ${formatDate(t.opensOn, "short")}`;
+  if (t.state === "unknown") return "Not announced yet";
+  return null;
+}
+
+/** The date that decides urgency: the student's own deadline, else the tracked one. */
+function effectiveDeadline(app: ApplicationSummary) {
+  if (app.deadline) return { date: app.deadline, label: "Deadline", tracked: false };
+  if (app.tracked?.deadline) return { date: app.tracked.deadline.date, label: app.tracked.deadline.label, tracked: true };
+  return null;
+}
+
+function TrackedMark({ className }: { className?: string }) {
+  return (
+    <span title="Found by the daily deadline tracker" className={cn("inline-flex items-center gap-0.5 text-[10.5px] font-medium text-accent-text", className)}>
+      <Radar className="size-3" />
+      Tracked
+    </span>
+  );
+}
+
+/** Applications whose deadline (own or tracked) falls in the next three weeks. */
+function ClosingSoon({ apps, today }: { apps: ApplicationSummary[]; today: string }) {
+  const soon = apps
+    .filter((a) => !a.archived && !SETTLED_STATUSES.has(a.status))
+    .flatMap((a) => {
+      /* The nearest cut-off: the deadline, or an earlier tracked one such as a payment deadline for a test date. */
+      const own = effectiveDeadline(a);
+      const cutoff = !a.deadline && a.tracked?.next?.kind === "deadline" ? { date: a.tracked.next.date, label: a.tracked.next.label, tracked: true } : null;
+      const d = [own, cutoff].filter((x): x is NonNullable<typeof x> => Boolean(x) && (x as { date: string }).date >= today).sort((x, y) => x.date.localeCompare(y.date))[0];
+      if (!d) return [];
+      const left = daysBetween(today, d.date);
+      return left >= 0 && left <= 21 ? [{ app: a, ...d, left }] : [];
+    })
+    .sort((a, b) => a.left - b.left);
+  if (soon.length === 0) return null;
+  return (
+    <section aria-labelledby="closing-soon" className="mb-5">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 id="closing-soon" className="text-[13px] font-semibold">
+          Closing soon <span className="tabular font-normal text-muted">{soon.length}</span>
+        </h2>
+        <Link href="/applications/tracker" className="text-xs font-medium text-accent-text hover:underline">
+          All schools&apos; deadlines
+        </Link>
+      </div>
+      <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1">
+        {soon.map(({ app, date, label, left, tracked }) => (
+          <Link
+            key={app.id}
+            href={`/applications/${app.id}`}
+            className={cn(
+              "min-w-56 max-w-72 shrink-0 snap-start rounded-2xl border bg-surface px-4 py-3 transition-colors hover:border-line-strong",
+              left <= 3 ? "border-red/40" : left <= 7 ? "border-amber/40" : "border-line",
+            )}
+          >
+            <p className="truncate text-[13.5px] font-semibold">{title(app)}</p>
+            <p className="mt-0.5 truncate text-xs text-muted">{label}</p>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <span className={cn("tabular text-[13px] font-semibold", left <= 3 ? "text-red" : left <= 7 ? "text-amber" : "text-fg")}>
+                {left === 0 ? "Today" : left === 1 ? "Tomorrow" : `${left} days left`}
+              </span>
+              <span className="text-xs text-faint">{formatDate(date, "short")}</span>
+            </div>
+            {tracked ? <TrackedMark className="mt-1.5" /> : null}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function ApplicationsBrowser({
   applications,
   statuses,
@@ -202,9 +281,18 @@ export function ApplicationsBrowser({
     () =>
       filtered.flatMap((a) => {
         const items: CalendarItem[] = [];
-        if (a.deadline) items.push({ id: `${a.id}-d`, date: a.deadline, title: `${title(a)} deadline`, kind: "deadline", href: `/applications/${a.id}` });
-        if (a.examDate) items.push({ id: `${a.id}-e`, date: a.examDate, title: `${title(a)} exam`, kind: "exam", href: `/applications/${a.id}` });
-        if (a.opensOn) items.push({ id: `${a.id}-o`, date: a.opensOn, title: `${title(a)} opens`, kind: "opens", href: `/applications/${a.id}` });
+        const href = `/applications/${a.id}`;
+        if (a.deadline) items.push({ id: `${a.id}-d`, date: a.deadline, title: `${title(a)} deadline`, kind: "deadline", href });
+        if (a.examDate) items.push({ id: `${a.id}-e`, date: a.examDate, title: `${title(a)} exam`, kind: "exam", href });
+        if (a.opensOn) items.push({ id: `${a.id}-o`, date: a.opensOn, title: `${title(a)} opens`, kind: "opens", href });
+        /* Tracked dates fill in where the student has not entered their own. */
+        for (const m of a.tracked?.milestones ?? []) {
+          if (m.kind === "deadline" && a.deadline) continue;
+          if (m.kind === "exam" && a.examDate) continue;
+          if (m.kind === "opens" && a.opensOn) continue;
+          if (m.kind !== "deadline" && m.kind !== "exam" && m.kind !== "opens") continue;
+          items.push({ id: `${a.id}-t-${m.kind}-${m.date}`, date: m.date, title: `${title(a)}: ${m.label} (tracked)`, kind: m.kind, href });
+        }
         return items;
       }),
     [filtered],
@@ -254,11 +342,17 @@ export function ApplicationsBrowser({
             { value: "calendar", label: "Calendar", icon: <CalendarDays /> },
           ]}
         />
+        <Link href="/applications/tracker" className={buttonClass("secondary")}>
+          <Radar className="size-4" />
+          Deadline tracker
+        </Link>
         <Button variant="primary" onClick={() => setDialogOpen(true)}>
           <Plus className="size-4" />
           Add {noun}
         </Button>
       </div>
+
+      {!showArchived ? <ClosingSoon apps={scoped} today={today} /> : null}
 
       {!hasAny && !showArchived ? (
         <Panel>
@@ -303,14 +397,19 @@ export function ApplicationsBrowser({
                   </p>
                 </div>
               ) : null}
-              <div className="hidden w-32 shrink-0 text-right sm:block">
+              <div className="hidden w-44 shrink-0 text-right sm:block">
                 {app.nextDate ? (
                   <>
-                    <p className="text-[13px]">{formatDate(app.nextDate)}</p>
-                    <p className="text-[11px] text-faint">{app.nextDate === app.examDate && app.nextDate !== app.deadline ? "Exam" : "Deadline"} · {relativeDay(app.nextDate, today)}</p>
+                    <p className="text-[13px]">
+                      {app.nextTracked ? <TrackedMark className="mr-1.5" /> : null}
+                      {formatDate(app.nextDate)}
+                    </p>
+                    <p className="truncate text-[11px] text-faint" title={app.nextLabel ?? undefined}>
+                      {app.nextLabel ?? "Deadline"} · {relativeDay(app.nextDate, today)}
+                    </p>
                   </>
                 ) : (
-                  <p className="text-xs text-faint">No date yet</p>
+                  <p className="text-xs text-faint">{periodNote(app) ?? "No date yet"}</p>
                 )}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
@@ -337,6 +436,11 @@ export function ApplicationsBrowser({
                 <StatusMenu app={app} statuses={statuses} />
                 {app.deadline ? <DateChip date={app.deadline} today={today} label="Due" /> : null}
                 {app.examDate ? <DateChip date={app.examDate} today={today} label="Exam" /> : null}
+                {!app.deadline && app.tracked?.deadline && app.tracked.deadline.date >= today ? <DateChip date={app.tracked.deadline.date} today={today} label="Closes" /> : null}
+                {!app.examDate && app.tracked?.exam ? <DateChip date={app.tracked.exam.date} today={today} label="Exam" /> : null}
+                {app.tracked && !app.deadline && !(app.tracked.deadline && app.tracked.deadline.date >= today) ? (
+                  <Badge>{periodNote(app) ?? "No date yet"}</Badge>
+                ) : null}
               </div>
               <div className="mt-auto pt-4">
                 {app.requirementsTotal > 0 ? (

@@ -19,6 +19,9 @@ const schema = z.object({
   BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
+  VAPID_PUBLIC_KEY: z.string().min(20).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(20).optional(),
+  VAPID_SUBJECT: z.string().min(5).optional(),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -41,6 +44,9 @@ export function env(): Env {
     BLOB_READ_WRITE_TOKEN: blank(process.env.BLOB_READ_WRITE_TOKEN),
     RESEND_API_KEY: blank(process.env.RESEND_API_KEY),
     EMAIL_FROM: blank(process.env.EMAIL_FROM),
+    VAPID_PUBLIC_KEY: blank(process.env.VAPID_PUBLIC_KEY),
+    VAPID_PRIVATE_KEY: blank(process.env.VAPID_PRIVATE_KEY),
+    VAPID_SUBJECT: blank(process.env.VAPID_SUBJECT),
   });
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
@@ -58,6 +64,7 @@ export function integrations() {
     search: Boolean(e.TAVILY_API_KEY),
     storage: Boolean(e.BLOB_READ_WRITE_TOKEN),
     email: Boolean(e.RESEND_API_KEY && e.EMAIL_FROM),
+    push: Boolean(e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY),
   };
 }
 

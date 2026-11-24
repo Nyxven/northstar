@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Bookmark, BookmarkCheck, CheckCheck, ExternalLink, Newspaper, RefreshCw, ShieldCheck, ShieldAlert } from "lucide-react";
+import Link from "next/link";
+import { Bookmark, BookmarkCheck, CheckCheck, ExternalLink, Newspaper, Radar, RefreshCw, ShieldCheck, ShieldAlert, Users } from "lucide-react";
 import { markAllAnnouncementsRead, setAnnouncementState } from "@/lib/actions/updates";
 import { runAiTask } from "@/lib/ai-task";
 import { formatDate, relativeDay } from "@/lib/dates";
@@ -37,16 +38,23 @@ export function UpdatesFeed({
   today,
   searchReady,
   lastRun,
+  followed,
+  closing,
 }: {
   items: UpdateItem[];
   today: string;
   searchReady: boolean;
   lastRun: string | null;
+  /** Social groups followed daily, e.g. KOLEHIYO UPDATES on Facebook. */
+  followed: { name: string; url: string }[];
+  /** Schools whose application period closes within three weeks. */
+  closing: { name: string; date: string; daysLeft: number }[];
 }) {
   const toast = useToast();
   const [view, setView] = React.useState<"all" | "unread" | "saved">("all");
   const [category, setCategory] = React.useState("all");
   const [institution, setInstitution] = React.useState("all");
+  const [source, setSource] = React.useState("all");
   const [local, setLocal] = React.useState<Record<string, { saved?: boolean; read?: boolean }>>({});
   const [checking, startChecking] = React.useTransition();
   const [, startTransition] = React.useTransition();
@@ -59,6 +67,9 @@ export function UpdatesFeed({
     if (view === "saved" && !s.saved) return false;
     if (category !== "all" && item.category !== category) return false;
     if (institution !== "all" && item.institution !== institution) return false;
+    if (source === "official" && item.verification !== "official") return false;
+    if (source === "news" && (item.verification === "official" || followed.some((f) => f.name === item.sourceName))) return false;
+    if (source !== "all" && source !== "official" && source !== "news" && item.sourceName !== source) return false;
     return true;
   });
   const unreadCount = items.filter((i) => !state(i).read).length;
@@ -79,6 +90,55 @@ export function UpdatesFeed({
         </Notice>
       ) : null}
 
+      {closing.length > 0 || followed.length > 0 ? (
+        <div className="mb-5 grid gap-3 md:grid-cols-2">
+          {closing.length > 0 ? (
+            <Link href="/applications/tracker" className="group rounded-2xl border border-amber/30 bg-amber-soft/40 px-4 py-3.5 transition-colors hover:border-amber/50">
+              <p className="flex items-center gap-2 text-[13px] font-semibold">
+                <Radar className="size-4 text-amber" />
+                Application periods closing soon
+              </p>
+              <ul className="mt-2 space-y-1 text-[13px]">
+                {closing.slice(0, 4).map((c) => (
+                  <li key={c.name} className="flex justify-between gap-3">
+                    <span className="truncate">{c.name}</span>
+                    <span className="tabular shrink-0 text-muted">
+                      {formatDate(c.date, "short")} · {c.daysLeft === 0 ? "today" : `${c.daysLeft}d`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs font-medium text-accent-text group-hover:underline">Open the deadline tracker</p>
+            </Link>
+          ) : null}
+          {followed.length > 0 ? (
+            <div className="rounded-2xl border border-line bg-surface px-4 py-3.5">
+              <p className="flex items-center gap-2 text-[13px] font-semibold">
+                <Users className="size-4 text-accent-text" />
+                Also following, every day
+              </p>
+              <ul className="mt-2 space-y-1 text-[13px]">
+                {followed.map((f) => (
+                  <li key={f.name} className="flex items-center justify-between gap-3">
+                    <button type="button" onClick={() => setSource(source === f.name ? "all" : f.name)} className="truncate text-left font-medium hover:text-accent-text">
+                      {f.name}
+                    </button>
+                    <a href={f.url} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs text-accent-text hover:underline">
+                      Open group
+                      <ExternalLink className="size-3" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted">
+                Facebook can&apos;t be read directly, so posts appear here once search engines pick them up, sometimes a day or two late. Posts are
+                labelled unverified: check the school&apos;s own announcement.
+              </p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Segmented
           label="Show"
@@ -95,6 +155,16 @@ export function UpdatesFeed({
           <option value="admissions">Admissions</option>
           <option value="cet">Entrance exams</option>
           <option value="scholarship">Scholarships</option>
+        </Select>
+        <Select value={source} onChange={(e) => setSource(e.target.value)} aria-label="Filter by source" className="w-auto min-w-40 max-w-64">
+          <option value="all">All sources</option>
+          <option value="official">Official sites</option>
+          {followed.map((f) => (
+            <option key={f.name} value={f.name}>
+              {f.name}
+            </option>
+          ))}
+          <option value="news">News and other sites</option>
         </Select>
         {institutions.length > 1 ? (
           <Select value={institution} onChange={(e) => setInstitution(e.target.value)} aria-label="Filter by institution" className="w-auto min-w-44 max-w-60">

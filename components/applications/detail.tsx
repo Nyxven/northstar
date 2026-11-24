@@ -15,6 +15,10 @@ import {
   Paperclip,
   Pencil,
   Plus,
+  Quote,
+  Radar,
+  ShieldAlert,
+  ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
@@ -49,6 +53,8 @@ import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, EmptyState, Panel, Progress, SectionTitle } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { ApplicationDialog, type ApplicationDraft } from "./application-dialog";
+import type { TrackedInfo } from "@/lib/admissions";
+import { STATE_LABEL } from "@/lib/periods";
 import { DateChip } from "./browser";
 
 type Requirement = { id: string; name: string; status: string; dueDate: string | null; documentId: string | null };
@@ -60,6 +66,7 @@ export function ApplicationDetail({
   requirements,
   documents,
   tasks,
+  tracked,
   statuses,
   today,
   taskContext,
@@ -68,6 +75,7 @@ export function ApplicationDetail({
   requirements: Requirement[];
   documents: DocumentRef[];
   tasks: TaskRef[];
+  tracked: TrackedInfo | null;
   statuses: string[];
   today: string;
   taskContext: TaskFormContext;
@@ -95,10 +103,23 @@ export function ApplicationDetail({
   const sub = isCet && application.program ? application.institution : (application.program ?? application.organization);
   const attached = documents.filter((d) => d.applicationId === application.id || requirements.some((r) => r.documentId === d.id));
 
-  const dates: { label: string; date: string | null }[] = [
-    { label: "Opens", date: application.opensOn },
-    { label: "Deadline", date: application.deadline },
-    ...(application.category !== "scholarship" ? [{ label: "Exam", date: application.examDate }] : []),
+  /* Tracked dates stand in for any the student has not entered; their own always win. */
+  const dates: { label: string; date: string | null; tracked?: string }[] = [
+    { label: "Opens", date: application.opensOn ?? tracked?.opensOn ?? null, tracked: !application.opensOn && tracked?.opensOn ? "Applications open" : undefined },
+    {
+      label: "Deadline",
+      date: application.deadline ?? tracked?.deadline?.date ?? null,
+      tracked: !application.deadline && tracked?.deadline ? tracked.deadline.label : undefined,
+    },
+    ...(application.category !== "scholarship"
+      ? [
+          {
+            label: "Exam",
+            date: application.examDate ?? tracked?.exam?.date ?? null,
+            tracked: !application.examDate && tracked?.exam ? tracked.exam.label : undefined,
+          },
+        ]
+      : []),
   ];
 
   function submitRequirement(event: React.FormEvent) {
@@ -196,7 +217,13 @@ export function ApplicationDetail({
             {d.date ? (
               <>
                 <p className="mt-1 text-sm font-medium">{formatDate(d.date)}</p>
-                <p className="text-xs text-muted">{relativeDay(d.date, today)}</p>
+                <p className="text-xs text-muted">{d.label === "Opens" && d.date < today ? "Already open" : relativeDay(d.date, today)}</p>
+                {d.tracked ? (
+                  <p className="mt-1 inline-flex max-w-full items-center gap-1 text-[11px] font-medium text-accent-text" title={d.tracked}>
+                    <Radar className="size-3 shrink-0" />
+                    <span className="truncate">Tracked · {d.tracked}</span>
+                  </p>
+                ) : null}
               </>
             ) : (
               <button type="button" onClick={() => setEditOpen(true)} className="mt-1 text-[13px] text-muted hover:text-accent-text">
@@ -384,6 +411,7 @@ export function ApplicationDetail({
         </div>
 
         <div className="space-y-6">
+          {tracked ? <TrackedPanel tracked={tracked} today={today} /> : null}
           <section aria-labelledby="reminders-heading">
             <SectionTitle
               action={
@@ -486,5 +514,81 @@ export function ApplicationDetail({
         }
       />
     </>
+  );
+}
+
+/** What the daily deadline tracker found for this school, with sources. */
+function TrackedPanel({ tracked, today }: { tracked: TrackedInfo; today: string }) {
+  const [all, setAll] = React.useState(false);
+  const upcoming = tracked.milestones.filter((m) => m.date >= today);
+  const list = all ? tracked.milestones : upcoming.length > 0 ? upcoming : tracked.milestones.slice(-3);
+  return (
+    <section aria-labelledby="tracker-heading">
+      <SectionTitle
+        action={
+          <Link href="/applications/tracker" className="text-xs font-medium text-accent-text hover:underline">
+            All schools
+          </Link>
+        }
+      >
+        <span id="tracker-heading" className="inline-flex items-center gap-1.5">
+          <Radar className="size-4 text-accent-text" />
+          Deadline tracker
+        </span>
+      </SectionTitle>
+      <Panel className="p-4 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={tracked.state === "closing" ? "amber" : tracked.state === "open" || tracked.state === "rolling" ? "green" : tracked.state === "upcoming" ? "blue" : "neutral"}>
+            {tracked.state === "closing" && tracked.daysLeft !== null ? `Closes in ${tracked.daysLeft} day${tracked.daysLeft === 1 ? "" : "s"}` : STATE_LABEL[tracked.state]}
+          </Badge>
+          <span className="text-xs text-muted">
+            {tracked.school}
+            {tracked.cycle ? ` · ${tracked.cycle}` : ""}
+          </span>
+        </div>
+        {list.length > 0 ? (
+          <ol className="mt-3 space-y-2.5">
+            {list.map((m) => (
+              <li key={`${m.kind}-${m.date}-${m.label}`} className={cn("grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2.5", m.date < today && "opacity-60")}>
+                <span className="tabular text-xs text-muted">{formatDate(m.date, "short")}</span>
+                <span>
+                  <span className="font-medium">{m.label}</span>
+                  {m.date >= today ? <span className="text-xs text-muted"> · {relativeDay(m.date, today)}</span> : null}
+                  {m.evidence ? (
+                    <span className="mt-0.5 flex gap-1.5 text-xs text-muted">
+                      <Quote className="mt-0.5 size-3 shrink-0" />
+                      <span className="italic">{m.evidence}</span>
+                    </span>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-3 text-muted">
+            {tracked.state === "rolling" ? "No fixed deadline: applications are accepted any time." : "No dates for this cycle have been published yet. Checked again every morning."}
+          </p>
+        )}
+        {tracked.milestones.length > list.length || all ? (
+          <button type="button" onClick={() => setAll(!all)} className="mt-2 text-xs font-medium text-accent-text hover:underline">
+            {all ? "Show upcoming only" : `Show all ${tracked.milestones.length} dates`}
+          </button>
+        ) : null}
+        {tracked.note ? <p className="mt-3 text-xs text-muted">{tracked.note}</p> : null}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2.5 text-xs text-muted">
+          {tracked.sourceUrl ? (
+            <a href={tracked.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent-text hover:underline">
+              {tracked.sourceName ?? hostname(tracked.sourceUrl)}
+              <ExternalLink className="size-3" />
+            </a>
+          ) : null}
+          <span className="inline-flex items-center gap-1">
+            {tracked.verification === "official" ? <ShieldCheck className="size-3.5 text-green" /> : <ShieldAlert className="size-3.5 text-amber" />}
+            {tracked.verification === "official" ? "Official site" : "Unconfirmed"}
+          </span>
+        </div>
+        <p className="mt-2 text-[11.5px] text-faint">Dates you enter with Edit replace these. Reminders use them until then.</p>
+      </Panel>
+    </section>
   );
 }

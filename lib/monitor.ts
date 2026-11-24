@@ -46,7 +46,30 @@ type Candidate = {
   content: string;
   publishedDate: string | null;
   source: Source | null;
+  social?: SocialSource;
 };
+
+/**
+ * Public social groups and pages the student asked to follow. Facebook is never
+ * fetched directly; posts are found only when a search engine has indexed
+ * them, so some posts may appear late or not at all. They are always labelled
+ * as social and unverified.
+ */
+export type SocialSource = { key: string; name: string; url: string; match: RegExp; queries: string[] };
+
+export const SOCIAL_SOURCES: SocialSource[] = [
+  {
+    key: "kolehiyo-updates",
+    name: "KOLEHIYO UPDATES (Facebook group)",
+    url: "https://www.facebook.com/groups/kolehiyoupdates2025",
+    match: /facebook\.com\/groups\/(kolehiyoupdates2025|900980571851683)(\/|$)/i,
+    queries: ["KOLEHIYO UPDATES College Admission Preparation", "KOLEHIYO UPDATES college application entrance exam scholarship"],
+  },
+];
+
+export function socialSourceFor(url: string) {
+  return SOCIAL_SOURCES.find((s) => s.match.test(url)) ?? null;
+}
 
 const OFFICIAL_SUFFIXES = [".gov.ph"];
 
@@ -100,9 +123,20 @@ function looksLikeNoise(c: Candidate) {
   );
 }
 
-type SearchOptions = { domains?: string[]; topic?: "general" | "news"; days?: number; max?: number };
+export type SearchOptions = {
+  domains?: string[];
+  topic?: "general" | "news";
+  days?: number;
+  max?: number;
+  /** For general searches: how far back to look (default a month). */
+  timeRange?: "day" | "week" | "month" | "year";
+  /** Also return each page's full text (no extra cost on basic searches). */
+  rawContent?: boolean;
+};
 
-async function tavilySearch(query: string, options: SearchOptions) {
+export type SearchResult = { url: string; title: string; content: string; rawContent: string | null; publishedDate: string | null };
+
+export async function tavilySearch(query: string, options: SearchOptions) {
   const key = env().TAVILY_API_KEY;
   if (!key) throw new Error("TAVILY_API_KEY is not set");
   const timeout = timeoutSignal(15_000);
@@ -113,7 +147,7 @@ async function tavilySearch(query: string, options: SearchOptions) {
   }
 }
 
-async function tavilyRequest(key: string, query: string, options: SearchOptions, signal: AbortSignal) {
+async function tavilyRequest(key: string, query: string, options: SearchOptions, signal: AbortSignal): Promise<SearchResult[]> {
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
@@ -121,17 +155,21 @@ async function tavilyRequest(key: string, query: string, options: SearchOptions,
       query,
       search_depth: "basic",
       topic: options.topic ?? "general",
-      ...(options.topic === "news" ? { days: options.days ?? 14 } : { time_range: "month" }),
+      ...(options.topic === "news" ? { days: options.days ?? 14 } : { time_range: options.timeRange ?? "month" }),
       max_results: options.max ?? 5,
       include_domains: options.domains,
-      include_raw_content: false,
+      include_raw_content: options.rawContent ? "text" : false,
     }),
     signal,
   });
   if (!response.ok) throw new Error(`Tavily returned ${response.status}`);
-  const data = (await response.json()) as { results?: { url?: string; title?: string; content?: string; published_date?: string }[] };
+  const data = (await response.json()) as {
+    results?: { url?: string; title?: string; content?: string; raw_content?: string | null; published_date?: string }[];
+  };
   return (data.results ?? []).flatMap((r) =>
-    r.url && r.title ? [{ url: r.url, title: r.title.trim(), content: (r.content ?? "").trim(), publishedDate: r.published_date ?? null }] : [],
+    r.url && r.title
+      ? [{ url: r.url, title: r.title.trim(), content: (r.content ?? "").trim(), rawContent: r.raw_content?.trim() || null, publishedDate: r.published_date ?? null }]
+      : [],
   );
 }
 
@@ -153,6 +191,7 @@ const EXTRACT_SYSTEM = [
   "Write a neutral two-sentence summary using only facts present in the excerpt.",
   "Dates: only fill announcedOn or deadline (format YYYY-MM-DD) if the excerpt states that exact date explicitly. If you fill deadline, copy into deadlineEvidence the exact sentence from the excerpt that states it, word for word. If unsure, use null. Never infer, estimate or reuse dates from memory.",
   "eligibility: who can apply, only if stated; otherwise null.",
+  "Never include the names of private individuals (for example the person who posted) in the title or summary.",
   'Return JSON with keys: relevant, title, institution, category ("admissions"|"cet"|"scholarship"|"other"), summary, eligibility, announcedOn, deadline, deadlineEvidence.',
 ].join("\n");
 
@@ -227,13 +266,28 @@ export async function runMonitor(trigger: "cron" | "manual"): Promise<MonitorSta
         }
       });
     }
+    /* Followed social groups, every day: posts indexed in the past week. */
+    for (const social of SOCIAL_SOURCES) {
+      for (const query of social.queries) {
+        searches.push(async () => {
+          try {
+            const results = await tavilySearch(query, { domains: ["facebook.com"], timeRange: "week", max: 10 });
+            results.filter((r) => social.match.test(r.url)).forEach((r) => candidates.push({ ...r, source: null, social }));
+            stats.sourcesChecked++;
+          } catch (error) {
+            stats.sourcesFailed++;
+            stats.notes.push(`${social.name}: ${error instanceof Error ? error.message : "search failed"}`);
+          }
+        });
+      }
+    }
     for (let i = 0; i < searches.length; i += 4) await Promise.all(searches.slice(i, i + 4).map((s) => s()));
 
     /* Deduplicate within this run and against stored announcements. */
     const byHash = new Map<string, Candidate & { normalised: string }>();
     for (const c of candidates) {
       const normalised = normaliseUrl(c.url);
-      if (!normalised || looksLikeNoise(c)) {
+      if (!normalised || (looksLikeNoise(c) && !(c.social && c.content.trim().length >= 30))) {
         stats.skipped++;
         continue;
       }
@@ -268,19 +322,20 @@ export async function runMonitor(trigger: "cron" | "manual"): Promise<MonitorSta
         fresh.slice(i, i + 3).map(async ([hash, c]) => {
           try {
             const { type, institutionDomain } = classifySource(c.normalised);
-            if (!isPhilippineRelevant(c, type)) {
+            if (!c.social && !isPhilippineRelevant(c, type)) {
               stats.skipped++;
               return;
             }
             const owner = institutionDomain ?? c.source;
+            const social = c.social ?? socialSourceFor(c.normalised);
             let row: typeof announcements.$inferInsert = {
               urlHash: hash,
               title: c.title.slice(0, 200),
-              institution: owner?.name ?? new URL(c.normalised).hostname.replace(/^www\./, ""),
+              institution: owner?.name ?? (social ? social.name : new URL(c.normalised).hostname.replace(/^www\./, "")),
               category: owner?.category ?? keywordCategory(`${c.title} ${c.content}`),
               summary: c.content.replace(/\s+/g, " ").slice(0, 400),
               sourceUrl: c.normalised,
-              sourceName: new URL(c.normalised).hostname.replace(/^www\./, ""),
+              sourceName: social ? social.name : new URL(c.normalised).hostname.replace(/^www\./, ""),
               sourceType: type,
               announcedOn: c.publishedDate && !Number.isNaN(Date.parse(c.publishedDate)) ? todayIn("Asia/Manila", new Date(c.publishedDate)) : null,
               verification: type === "official" ? "official" : "unverified",
@@ -290,7 +345,11 @@ export async function runMonitor(trigger: "cron" | "manual"): Promise<MonitorSta
             const extracted = useAi
               ? await generateJson(extractionSchema, {
                   system: EXTRACT_SYSTEM,
-                  prompt: `URL: ${c.normalised}\nTitle: ${c.title}\n${owner ? `Known source: ${owner.name}\n` : ""}Excerpt:\n${c.content.slice(0, 3500)}`,
+                  prompt: `URL: ${c.normalised}\nTitle: ${c.title}\n${owner ? `Known source: ${owner.name}\n` : ""}${
+                    social
+                      ? `This is a post in the public Facebook group "${social.name}". Mark it relevant only if it announces or reports a concrete admissions, entrance exam or scholarship update, not a member's personal question. Use the school or agency it is about as the institution.\n`
+                      : ""
+                  }Excerpt:\n${c.content.slice(0, 3500)}`,
                   maxTokens: 700,
                   temperature: 0.1,
                   timeoutMs: 25_000,

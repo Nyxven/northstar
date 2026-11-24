@@ -20,6 +20,8 @@ const taskSchema = z.object({
   priority: z.enum(PRIORITY_VALUES),
   category: z.enum(TASK_CATEGORIES),
   recurrence: z.enum(RECURRENCE_VALUES),
+  /** Days before the due date to remind; null is on the day, -1 is never. */
+  remindDays: z.number().int().min(-1).max(14).nullable().optional(),
   applicationId: uuid.nullable().optional(),
 });
 
@@ -45,6 +47,7 @@ export const saveTask = authed(taskSchema, async (user, input) => {
     priority: input.priority,
     category: input.category,
     recurrence: input.recurrence,
+    ...(input.remindDays !== undefined ? { remindDays: input.remindDays } : {}),
     applicationId,
   };
 
@@ -84,6 +87,7 @@ export const toggleTask = authed(z.object({ id: uuid, done: z.boolean() }), asyn
       priority: task.priority,
       category: task.category,
       recurrence: task.recurrence,
+      remindDays: task.remindDays,
       applicationId: task.applicationId,
     });
     /* The finished copy stops repeating so un-checking it cannot create duplicates. */

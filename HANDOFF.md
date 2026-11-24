@@ -1,6 +1,6 @@
 # Northstar: handoff
 
-Last updated: 2026-11-18. Read this first, then [CONTEXT.md](CONTEXT.md) (architecture, schema, decisions) and
+Last updated: 2026-11-24. Read this first, then [CONTEXT.md](CONTEXT.md) (architecture, schema, decisions) and
 [README.md](README.md) (running locally). No secrets are in this file or anywhere in the repository.
 
 ## Where things stand
@@ -14,6 +14,8 @@ Last updated: 2026-11-18. Read this first, then [CONTEXT.md](CONTEXT.md) (archit
   - applications, documents (private storage), tasks, calendar, study tracker, timer
   - flashcards, AI quiz and flashcard generation, assistant
   - whiteboard lessons, practice tests and study plans (added 2026-11-18)
+  - deadline tracker, KOLEHIYO UPDATES following, task reminders with push, Quizlet-style Learn, Test and Match
+    (added 2026-11-24)
   - updates monitor, PWA
 - **Users:** 3 accounts migrated from the first version.
   - One finished onboarding (display name "Raven").
@@ -87,6 +89,41 @@ another app's branding or mascot.
     the end of a deck, the first assistant answer). Scores set topic mastery.
   - **Missed days:** "Move missed activities" reschedules them.
 
+## Deadline tracker, reminders and KOLEHIYO UPDATES
+
+- **Deadline tracker** (`/applications/tracker`): the current AY 2027-2028 application period of every school and
+  scholarship in the catalog, checked every morning on each school's own website (`lib/tracker.ts`).
+  - **Evidence rule:** a date is kept only when the quoted sentence is found word for word in the page and states that
+    date. Sources and quotes show on the tracker and on each application.
+  - **Applications use tracked dates** wherever the student has not entered their own: the list, the cards, the
+    calendar, the "Closing soon" strip, the dashboard and reminders. Matching an application to a school is by name,
+    abbreviation or exam name (`matchSource` in `lib/periods.ts`). Scholarship entries at a school use its
+    scholarship or financial-aid deadline.
+  - **Seed:** `SEED_PERIODS` holds what was checked by hand on 2026-11-24 (UPCAT, USTET, ACET, DCAT, DOST-SEI, PUPCET,
+    Mapúa). Ateneo, DLSU and DOST-SEI block automated reading, so their seed dates came from search excerpts and are
+    labelled unconfirmed until the tracker confirms them.
+- **KOLEHIYO UPDATES** (the Facebook group the owner follows): searched daily through Tavily, never fetched from
+  Facebook. Posts show in Updates with a source filter, labelled unverified. Search engines index only some posts,
+  sometimes a day or two late.
+- **Task reminders:** each task has "Remind me" (on the day, 1, 2 or 3 days before, a week before, or never). Overdue
+  tasks get one nudge. Reminders appear in the bell and as a pop-up when the app opens (`syncRemindersThrottled` in the
+  app layout, at most every 20 minutes per user).
+- **Push notifications:** turned on per device in Settings or from the prompt on Tasks. The daily job pushes the
+  day's new reminders at about 6 AM Manila. Needs `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Vercel (see Open
+  items); without them the switch explains that push isn't set up. iPhones need Northstar added to the Home Screen.
+
+## Flashcards: Quizlet-style sets and modes
+
+- **Set editor** (`/flashcards/new`, `/flashcards/[id]/edit`): title, description, numbered term and definition rows,
+  Tab from the last definition adds a card, import from pasted text (tab, comma or custom separators), AI drafts,
+  swap sides, reorder. `saveSet` saves the whole set at once; kept cards keep their review history.
+- **Learn:** rounds of seven; a new card is multiple choice, then written once it's familiar; misses come back in the
+  same round; long answers are mastered with a second multiple choice. Progress is per device (localStorage).
+- **Test:** choose the number of questions, answer side and types (true/false, multiple choice, matching, written),
+  then a graded review. Typed answers forgive case, accents, punctuation, articles and small typos.
+- **Match:** six pairs, a running clock, one-second penalty per wrong pair, best time per device.
+- The set page shows the mode row; the Quizzes page lists sets with Test, Learn and Match.
+
 ## Infrastructure (IDs only)
 
 | Service | What | IDs |
@@ -100,6 +137,7 @@ another app's branding or mascot.
 | Neon | Backup before the rebuild | `backup-pre-rebuild-2026-11-17` |
 | Neon | Backup before go-live | `backup-before-go-live-2026-11-17` (`br-patient-pond-b3vvzvo7`) |
 | Neon | Backup before the study tools migration | `backup-before-study-tools-2026-11-18` (`br-odd-bird-b3yojplx`) |
+| Neon | Migration 0005 (trackers, push, task reminders) | Additive only; see the deploy note for its backup |
 | OpenRouter | AI provider | Owner caps spend at $2 |
 | Tavily | Web search for the updates monitor | |
 | Resend | Email | Not set up |
@@ -130,6 +168,9 @@ preview also has its own `DATABASE_URL` pointing at `dev-rebuild`, so previews n
 
 ## Open items (owner's call)
 
+0. **Push keys:** add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (Sensitive) and `VAPID_SUBJECT` (the app's https URL)
+   to Vercel for production and preview, from `npx web-push generate-vapid-keys`, then redeploy. Until then, push is
+   off and reminders stay in the app.
 1. **Email (Resend):** needed for password-reset emails and digests. Without it, "forgot password" explains that email
    is not set up.
 2. **`BLOB_READ_WRITE_TOKEN` shows "Needs Attention" in Vercel.** It is stored as a readable "encrypted" variable.

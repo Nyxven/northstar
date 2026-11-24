@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ActionError, authed } from "@/lib/action";
@@ -77,6 +77,84 @@ export const saveDeck = authed(deckSchema, async (user, input) => {
   }
   revalidatePath("/flashcards", "layout");
   return { id };
+});
+
+const setSchema = z.object({
+  id: uuid.optional(),
+  name: z.string().trim().min(1, "Give the set a title.").max(100),
+  description: z.string().trim().max(400).nullable().optional(),
+  subjectId: uuid.nullable().optional(),
+  cards: z
+    .array(z.object({ id: uuid.optional(), front: cardText("term"), back: cardText("definition") }))
+    .min(1, "Add at least one card with a term and a definition.")
+    .max(500, "A set can have up to 500 cards."),
+});
+
+/**
+ * Saves a whole set from the set editor in one go: the deck details and every
+ * card in order. Cards removed in the editor are deleted; existing cards keep
+ * their review history.
+ */
+export const saveSet = authed(setSchema, async (user, input) => {
+  let subjectId: string | null = null;
+  if (input.subjectId) {
+    const owned = await db()
+      .select({ id: subjects.id })
+      .from(subjects)
+      .where(and(eq(subjects.id, input.subjectId), eq(subjects.userId, user.id)))
+      .limit(1);
+    subjectId = owned[0] ? input.subjectId : null;
+  }
+  const values = { name: input.name, description: input.description || null, subjectId, updatedAt: new Date() };
+
+  let deckId = input.id;
+  let existing = new Set<string>();
+  if (deckId) {
+    await requireDeck(user, deckId);
+    await db()
+      .update(decks)
+      .set(values)
+      .where(and(eq(decks.id, deckId), eq(decks.userId, user.id)));
+    const rows = await db()
+      .select({ id: cards.id })
+      .from(cards)
+      .where(and(eq(cards.deckId, deckId), eq(cards.userId, user.id)));
+    existing = new Set(rows.map((r) => r.id));
+  } else {
+    const created = await db()
+      .insert(decks)
+      .values({ ...values, userId: user.id })
+      .returning({ id: decks.id });
+    deckId = created[0]?.id as string;
+  }
+
+  const keep = input.cards.map((c, position) => ({ ...c, position })).filter((c) => c.id && existing.has(c.id));
+  const fresh = input.cards.map((c, position) => ({ ...c, position })).filter((c) => !c.id || !existing.has(c.id));
+  const keepIds = new Set(keep.map((c) => c.id as string));
+  const removed = [...existing].filter((id) => !keepIds.has(id));
+
+  if (removed.length) {
+    await db()
+      .delete(cards)
+      .where(and(eq(cards.deckId, deckId), eq(cards.userId, user.id), inArray(cards.id, removed)));
+  }
+  if (keep.length) {
+    /* One statement for every kept card, rather than one round trip each. */
+    const rows = sql.join(
+      keep.map((c) => sql`(${c.id}::uuid, ${c.front}, ${c.back}, ${c.position}::int)`),
+      sql`, `,
+    );
+    await db().execute(
+      sql`update ${cards} as c set front = v.front, back = v.back, position = v.position from (values ${rows}) as v(id, front, back, position) where c.id = v.id and c.user_id = ${user.id} and c.deck_id = ${deckId}`,
+    );
+  }
+  if (fresh.length) {
+    await db()
+      .insert(cards)
+      .values(fresh.map((c) => ({ userId: user.id, deckId: deckId as string, front: c.front, back: c.back, position: c.position })));
+  }
+  revalidatePath("/flashcards", "layout");
+  return { id: deckId, added: fresh.length, removed: removed.length };
 });
 
 export const deleteDeck = authed(z.object({ id: uuid }), async (user, { id }) => {

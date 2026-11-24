@@ -5,6 +5,55 @@ import type { CurrentUser } from "@/lib/auth/guard";
 import { daysBetween } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { applications, documents, requirements, tasks } from "@/lib/db/schema";
+import { matchSource, nextExam, periodStatus, relevantDeadline, relevantMilestones, trackedSources, type Period, type PeriodMilestone, type PeriodState } from "@/lib/periods";
+import { getPeriods } from "@/lib/tracker";
+
+/** What the deadline tracker knows about the school an application is for. */
+export type TrackedInfo = {
+  key: string;
+  school: string;
+  state: PeriodState;
+  daysLeft: number | null;
+  cycle: string | null;
+  opensOn: string | null;
+  deadline: { date: string; label: string } | null;
+  /** The next cut-off that applies to this entry, e.g. a payment deadline for an earlier test date. */
+  next: PeriodMilestone | null;
+  exam: PeriodMilestone | null;
+  milestones: PeriodMilestone[];
+  sourceUrl: string | null;
+  sourceName: string | null;
+  verification: "official" | "unverified";
+  note: string | null;
+  checkedAt: string | null;
+};
+
+export function trackedInfo(app: { institution: string; program: string | null; organization: string | null; category: string }, periods: Map<string, Period>, today: string): TrackedInfo | null {
+  const key = matchSource(app);
+  if (!key) return null;
+  const period = periods.get(key);
+  const school = trackedSources().find((s) => s.key === key);
+  const status = periodStatus(period, today);
+  const deadline = relevantDeadline(period, app.category);
+  const daysLeft = deadline ? daysBetween(today, deadline.date) : status.daysLeft;
+  return {
+    key,
+    school: school?.short ?? key,
+    state: status.state,
+    daysLeft: daysLeft !== null && daysLeft >= 0 ? daysLeft : null,
+    cycle: period?.cycle ?? null,
+    opensOn: period?.opensOn ?? null,
+    deadline,
+    next: relevantMilestones(period, app.category, school?.kind ?? "school").find((m) => m.kind === "deadline" && m.date >= today) ?? null,
+    exam: nextExam(period, today),
+    milestones: period ? [...period.milestones].sort((a, b) => a.date.localeCompare(b.date)) : [],
+    sourceUrl: period?.sourceUrl ?? school?.website ?? null,
+    sourceName: period?.sourceName ?? null,
+    verification: period?.verification ?? "official",
+    note: period?.note ?? null,
+    checkedAt: period?.checkedAt ?? null,
+  };
+}
 
 export type ApplicationSummary = {
   id: string;
@@ -22,8 +71,13 @@ export type ApplicationSummary = {
   archived: boolean;
   requirementsTotal: number;
   requirementsDone: number;
-  /** The next date that matters: the deadline, else the exam date. */
+  /** The next date that matters: the deadline, else the exam date; tracked dates fill in where none are entered. */
   nextDate: string | null;
+  /** What nextDate is, e.g. "Deadline" or "Payment deadline for the 6 December USTET". */
+  nextLabel: string | null;
+  /** True when nextDate comes from the deadline tracker rather than the student. */
+  nextTracked: boolean;
+  tracked: TrackedInfo | null;
   /** Needs the student's attention: open work with a date coming up or passed. */
   needsAttention: boolean;
 };
@@ -33,6 +87,7 @@ export function statusOptions(user: CurrentUser): string[] {
 }
 
 export async function getApplications(user: CurrentUser, options: { includeArchived?: boolean } = {}) {
+  const periodsPromise = getPeriods();
   const rows = await db()
     .select({
       app: applications,
@@ -47,11 +102,26 @@ export async function getApplications(user: CurrentUser, options: { includeArchi
     )
     .orderBy(sql`${applications.deadline} asc nulls last`, asc(applications.institution));
 
+  const periods = await periodsPromise;
   return rows.map(({ app, total, done }): ApplicationSummary => {
     const settled = SETTLED_STATUSES.has(app.status);
-    const upcoming = [app.deadline, app.examDate].filter((d): d is string => Boolean(d) && (d as string) >= user.today).sort();
-    const nextDate = upcoming[0] ?? app.deadline ?? app.examDate ?? null;
-    const daysLeft = app.deadline ? daysBetween(user.today, app.deadline) : null;
+    const tracked = trackedInfo(app, periods, user.today);
+    const own = [
+      { date: app.deadline, label: "Deadline" },
+      { date: app.examDate, label: "Exam" },
+    ].filter((d): d is { date: string; label: string } => Boolean(d.date));
+    const ownUpcoming = own.filter((d) => d.date >= user.today).sort((a, b) => a.date.localeCompare(b.date));
+    /* Tracked dates only stand in for dates the student has not entered. */
+    const trackedUpcoming = [
+      ...(!app.deadline && tracked?.deadline && tracked.deadline.date >= user.today ? [{ date: tracked.deadline.date, label: tracked.deadline.label }] : []),
+      ...(!app.deadline && tracked?.next && tracked.next.kind === "deadline" ? [{ date: tracked.next.date, label: tracked.next.label }] : []),
+      ...(!app.examDate && tracked?.exam ? [{ date: tracked.exam.date, label: tracked.exam.label }] : []),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+    const pick = ownUpcoming[0] ?? trackedUpcoming[0] ?? own[0] ?? null;
+    const nextTracked = !ownUpcoming[0] && Boolean(trackedUpcoming[0]);
+    const nextDate = pick?.date ?? null;
+    const effectiveDeadline = app.deadline ?? tracked?.deadline?.date ?? null;
+    const daysLeft = effectiveDeadline ? daysBetween(user.today, effectiveDeadline) : null;
     return {
       id: app.id,
       category: app.category,
@@ -69,7 +139,10 @@ export async function getApplications(user: CurrentUser, options: { includeArchi
       requirementsTotal: total,
       requirementsDone: done,
       nextDate,
-      needsAttention: !settled && !app.archivedAt && daysLeft !== null && daysLeft <= 14,
+      nextLabel: pick?.label ?? null,
+      nextTracked,
+      tracked,
+      needsAttention: !settled && !app.archivedAt && daysLeft !== null && daysLeft >= 0 && daysLeft <= 14,
     };
   });
 }

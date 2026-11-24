@@ -27,6 +27,7 @@ export async function getTasks(user: CurrentUser): Promise<TaskRow[]> {
     priority: t.priority,
     category: t.category,
     recurrence: t.recurrence,
+    remindDays: t.remindDays,
     applicationId: t.applicationId,
     done: Boolean(t.completedAt),
     completedOn: t.completedAt ? todayIn(user.timezone, t.completedAt) : null,

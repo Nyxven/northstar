@@ -41,7 +41,7 @@ Schema in `lib/db/schema.ts`, SQL migrations in `drizzle/`, applied by `scripts/
 | `applications` | Colleges, CETs, scholarships and other opportunities (`category`); scholarship fields nullable |
 | `requirements` | Checklist items per application, with status and optional linked document |
 | `documents` | Metadata for files in private Blob storage; `uploaded_at` set only after the upload is confirmed |
-| `tasks`, `calendar_events` | To-dos (with recurrence) and user-created calendar entries |
+| `tasks`, `calendar_events` | To-dos (with recurrence and `remind_days`: null on the day, -1 never) and user-created calendar entries |
 | `study_subjects`, `study_topics`, `study_sessions` | Review structure and time log. `local_date` is the student's own calendar day |
 | `flashcard_decks`, `flashcards`, `flashcard_reviews` | Decks, cards with SM-2 state, review history |
 | `whiteboards` | Saved whiteboard lessons; `sections` (jsonb) holds each question and the steps Lumi wrote |
@@ -50,7 +50,9 @@ Schema in `lib/db/schema.ts`, SQL migrations in `drizzle/`, applied by `scripts/
 | `quizzes`, `quiz_questions`, `quiz_attempts` | Generated quizzes, answer keys (server only), graded attempts |
 | `ai_conversations`, `ai_messages` | Assistant chat history |
 | `announcements`, `saved_announcements`, `monitor_runs` | Shared updates feed, per-user read/saved state, run log |
-| `notifications` | In-app reminders, unique per `(user_id, dedupe_key)` |
+| `notifications` | In-app reminders, unique per `(user_id, dedupe_key)`; `pushed_at` once sent to devices |
+| `admission_periods` | Shared: the current application period per catalog school or scholarship (`source_key`), with dated milestones and the sentence quoted for each, found by the daily deadline tracker |
+| `push_subscriptions` | Browsers and installed apps that accepted push notifications (endpoint and keys) |
 
 Every user-owned row has `user_id` with `ON DELETE CASCADE`. **Authorization:** Neon has no row-level security here,
 so every query in `lib/` and `lib/actions/` filters by `user_id = <session user>`. Keep it that way for new code.
@@ -71,18 +73,21 @@ production database before the rebuild is on Neon branch `backup-pre-rebuild-202
 | Onboarding (one question per page) | `components/onboarding/flow.tsx`, `completeOnboarding` in `lib/actions/profile.ts` |
 | Dashboard | `app/(app)/dashboard`, `lib/dashboard.ts` |
 | Applications, CETs, scholarships | `components/applications/*`, `lib/admissions.ts`, `lib/actions/applications.ts`, `lib/catalog.ts` |
+| Deadline tracker (application periods, closing soon) | `lib/tracker.ts` (daily run), `lib/periods.ts` (matching, status, hand-checked seed), `app/(app)/applications/tracker`, `components/applications/tracker.tsx` |
 | Documents | `components/documents/manager.tsx`, `lib/actions/documents.ts`, `lib/storage.ts`, `app/api/documents/*` |
 | Calendar, tasks | `components/calendar/*`, `components/tasks/*`, `lib/planner.ts` |
 | Study tracker, streaks | `components/study/tracker.tsx`, `lib/study.ts` |
 | Pomodoro | `components/timer/*` (state persisted as an absolute end time in `localStorage`) |
 | Flashcards + spaced repetition | `components/flashcards/*`, `lib/srs.ts`, `lib/actions/flashcards.ts` |
+| Quizlet-style set editor and study modes (Learn, Test, Match) | `components/flashcards/set-editor.tsx`, `learn.tsx`, `test.tsx`, `match.tsx`, `lib/study-modes.ts`, `saveSet` in `lib/actions/flashcards.ts` |
 | Quizzes | `components/quizzes/*`, `lib/actions/quizzes.ts` |
 | Whiteboard (Lumi explains out loud while writing) | `app/api/whiteboard/route.ts`, `lib/whiteboard.ts` (format and parser), `components/whiteboard/*` |
 | Practice tests (timed mock exams, AI grading) | `lib/actions/practice.ts`, `lib/practice.ts`, `components/practice/*` |
 | Study plans (day-by-day, mastery per topic) | `lib/actions/plans.ts`, `lib/plans.ts`, `components/plans/*` |
 | AI assistant | `app/api/assistant/route.ts`, `components/assistant/*`, `lib/ai.ts` |
 | Updates monitor | `lib/monitor.ts`, `components/updates/feed.tsx`, `app/api/cron/daily/route.ts` |
-| Notifications | `lib/reminders.ts` (14d/7d/48h, idempotent), `components/shell/*` |
+| Notifications and reminders | `lib/reminders.ts` (14d/7d/48h for dates, per-task reminders, overdue; idempotent), `components/shell/reminder-popup.tsx` |
+| Push notifications | `lib/push.ts`, `lib/actions/push.ts`, `components/shell/push-toggle.tsx`, `push` handlers in `public/sw.js` |
 | PWA | `app/manifest.ts`, `public/sw.js`, `app/icons/[size]`, `app/offline`, `components/shell/install-prompt.tsx` |
 
 **Streak rule:** a day counts at 10+ minutes; days not in the student's chosen study days never break a streak; today
@@ -91,8 +96,8 @@ never breaks it until it ends. Colour scales cap at the daily goal so longer stu
 ## Environment variables
 
 See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. Optional: `AI_API_KEY`, `AI_BASE_URL`,
-`AI_MODEL`, `AI_VISION_MODEL`, `TAVILY_API_KEY`, `MONITOR_SOURCES_PER_RUN`, `BLOB_READ_WRITE_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`,
-`NEXT_PUBLIC_APP_URL`. Validated lazily in `lib/env.ts`; `integrations()` reports which optional features are live.
+`AI_MODEL`, `AI_VISION_MODEL`, `TAVILY_API_KEY`, `MONITOR_SOURCES_PER_RUN`, `TRACKER_SOURCES_PER_RUN`, `BLOB_READ_WRITE_TOKEN`,
+`RESEND_API_KEY`, `EMAIL_FROM`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NEXT_PUBLIC_APP_URL`. Validated lazily in `lib/env.ts`; `integrations()` reports which optional features are live.
 
 ## Integrations and their status
 
@@ -115,7 +120,19 @@ See `.env.example`. Required: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`. O
 - **Facebook is not fetched.** Most content requires login and Meta's terms forbid automated collection; the Page
   Public Content Access API requires app review and business verification. Public posts appear only if a search
   engine indexed them, labelled "Social post, unverified". Alternatives: official websites and `.gov.ph` pages.
-- No dates or amounts are hard-coded anywhere (`lib/catalog.ts` holds names and official links only).
+- `lib/catalog.ts` holds names and official links only. The one exception to "no hard-coded dates" is
+  `SEED_PERIODS` in `lib/periods.ts`: application periods checked by hand on 2026-11-24, each with its source and
+  quoted sentence, so the app shows real dates before the first tracker run. Any period the tracker stores replaces
+  the seed for that school.
+- **Deadline tracker** (`lib/tracker.ts`): daily, each catalog school or scholarship's own domain is searched with
+  page text included; the AI returns dates with a quoted sentence each, and a date is kept only if that sentence is
+  in the page and states that day and month (`evidenceStates`). Within one cycle a deadline only moves later, so an
+  older page cannot undo an extension. Open, closing and unannounced periods are checked daily; closed and all-year
+  ones every third day; `TRACKER_SOURCES_PER_RUN` (default 12) caps the searches per run.
+- **Followed Facebook group:** `SOCIAL_SOURCES` in `lib/monitor.ts` lists KOLEHIYO UPDATES
+  (`facebook.com/groups/kolehiyoupdates2025`). It is searched daily (posts indexed in the past week) and posts are
+  stored as social and unverified, only when the AI judges them a concrete admissions update, never personal
+  questions, and without names of private individuals.
 
 ## Deployment
 

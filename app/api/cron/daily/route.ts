@@ -7,8 +7,10 @@ import { notifications, profiles } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email";
 import { appUrl, env, integrations } from "@/lib/env";
 import { runMonitor } from "@/lib/monitor";
+import { pushNewReminders, pushReady } from "@/lib/push";
 import { pruneRateLimits } from "@/lib/rate-limit";
 import { pruneOldNotifications, syncReminders } from "@/lib/reminders";
+import { runDeadlineTracker } from "@/lib/tracker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,11 +25,15 @@ function authorized(request: Request) {
 }
 
 /**
- * Daily job (Vercel Cron, see vercel.json):
+ * Daily job (Vercel Cron, see vercel.json; 22:00 UTC is 6 AM in Manila):
  *  1. check official sources for new admissions and scholarship updates,
- *  2. create due reminders for every onboarded student,
- *  3. email a short digest to students who opted in (when email is set up),
- *  4. tidy old notifications and rate-limit rows.
+ *     including the followed KOLEHIYO UPDATES Facebook group,
+ *  2. check every school's application period (the deadline tracker),
+ *  3. create due reminders for every onboarded student, using tracked dates
+ *     where the student has not entered their own,
+ *  4. push new reminders to students' devices and email a digest to those
+ *     who opted in (when those are set up),
+ *  5. tidy old notifications and rate-limit rows.
  * Each step is isolated so one failure never blocks the others.
  */
 export async function GET(request: Request) {
@@ -41,8 +47,16 @@ export async function GET(request: Request) {
     report.monitor = { error: error instanceof Error ? error.message : "failed" };
   }
 
+  try {
+    report.tracker = await runDeadlineTracker({ budgetMs: 110_000 });
+  } catch (error) {
+    console.error("Deadline tracker failed:", error);
+    report.tracker = { error: error instanceof Error ? error.message : "failed" };
+  }
+
   let reminders = 0;
   let emailed = 0;
+  let pushed = 0;
   try {
     const students = await db().select({ id: profiles.userId }).from(profiles).where(isNotNull(profiles.onboardedAt));
     for (const { id } of students) {
@@ -51,6 +65,7 @@ export async function GET(request: Request) {
         if (!user) continue;
         const created = await syncReminders(user);
         reminders += created;
+        if (pushReady()) pushed += await pushNewReminders(id).catch((error: unknown) => (console.error("Push failed for a user:", error), 0));
         if (created > 0 && user.notificationPrefs.email && integrations().email) {
           const pending = await db()
             .select()
@@ -80,6 +95,7 @@ export async function GET(request: Request) {
   }
   report.reminders = reminders;
   report.emailed = emailed;
+  report.pushed = pushed;
 
   await Promise.allSettled([pruneOldNotifications(), pruneRateLimits()]);
   return NextResponse.json({ ok: true, ...report });

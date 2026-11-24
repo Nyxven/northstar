@@ -9,6 +9,7 @@ import { runAiTask } from "@/lib/ai-task";
 import { describeInterval } from "@/lib/srs";
 import { cn, plural } from "@/lib/utils";
 import { FlashcardViewer, type ViewerHandle } from "@/components/flashcards/card-viewer";
+import { ModeGrid } from "@/components/flashcards/modes";
 import { MaterialPicker, type MaterialChoice } from "@/components/study/material-picker";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
@@ -48,6 +49,7 @@ export function DeckEditor({
   const [pending, startTransition] = React.useTransition();
   const frontRef = React.useRef<HTMLTextAreaElement>(null);
   const viewerRef = React.useRef<ViewerHandle>(null);
+  const viewerBox = React.useRef<HTMLDivElement>(null);
 
   const due = cards.filter((c) => c.due).length;
   const numbers = new Map(cards.map((c, i) => [c.id, i + 1]));
@@ -84,10 +86,14 @@ export function DeckEditor({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Link href={`/flashcards/${deck.id}/edit`} className={buttonClass(cards.length > 0 ? "secondary" : "primary")}>
+            <Pencil className="size-4" />
+            {cards.length > 0 ? "Edit" : "Add cards"}
+          </Link>
           {cards.length > 0 ? (
-            <Link href={`/flashcards/${deck.id}/study${planItemId ? `?plan=${planItemId}` : ""}`} className={buttonClass("primary")}>
+            <Link href={`/flashcards/${deck.id}/learn${planItemId ? `?plan=${planItemId}` : ""}`} className={buttonClass("primary")}>
               <Play className="size-4" fill="currentColor" />
-              {due > 0 ? `Study ${due} due` : "Practice all"}
+              Learn
             </Link>
           ) : null}
           <Menu
@@ -98,7 +104,7 @@ export function DeckEditor({
             }
           >
             <MenuItem icon={<Pencil />} onSelect={() => setSettingsOpen(true)}>
-              Rename or edit
+              Rename, subject or description
             </MenuItem>
             {aiReady ? (
               <MenuItem icon={<Sparkles />} onSelect={() => setGenerateOpen(true)}>
@@ -125,6 +131,17 @@ export function DeckEditor({
         </div>
       </header>
 
+      {cards.length > 1 ? (
+        <ModeGrid
+          deckId={deck.id}
+          cardCount={cards.length}
+          due={due}
+          planItemId={planItemId}
+          onFlashcards={() => viewerBox.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        />
+      ) : null}
+
+      <div ref={viewerBox} className="scroll-mt-20" />
       {cards.length > 0 ? (
         <FlashcardViewer
           ref={viewerRef}

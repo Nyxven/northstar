@@ -41,7 +41,8 @@ export function DeckList({
   const [open, setOpen] = React.useState(false);
 
   React.useEffect(() => {
-    if (params.get("new") === "1") {
+    if (params.get("new") === "1") router.replace("/flashcards/new");
+    else if (params.get("generate") === "1") {
       setOpen(true);
       router.replace("/flashcards", { scroll: false });
     }
@@ -64,10 +65,16 @@ export function DeckList({
         ) : null}
         {dueTotal > 0 ? <p className="text-[13px] text-muted">{plural(dueTotal, "card")} due for review</p> : null}
         <div className="flex-1" />
-        <Button variant="primary" onClick={() => setOpen(true)}>
+        {aiReady ? (
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            <Sparkles className="size-4" />
+            Generate with AI
+          </Button>
+        ) : null}
+        <Link href="/flashcards/new" className={buttonClass("primary")}>
           <Plus className="size-4" />
-          New deck
-        </Button>
+          Create set
+        </Link>
       </div>
 
       {decks.length === 0 ? (
@@ -77,10 +84,10 @@ export function DeckList({
             title="No flashcard decks yet"
             description="Make cards yourself, or let the assistant draft them from a topic, your notes or a PDF. Review uses spaced repetition, so hard cards come back sooner."
             action={
-              <Button variant="primary" onClick={() => setOpen(true)}>
+              <Link href="/flashcards/new" className={buttonClass("primary")}>
                 <Plus className="size-4" />
-                Create your first deck
-              </Button>
+                Create your first set
+              </Link>
             }
           />
         </Panel>
@@ -103,12 +110,17 @@ export function DeckList({
                   <span className={cn("text-xs", deck.due > 0 ? "font-medium text-accent-text" : "text-faint")}>
                     {deck.total === 0 ? "No cards yet" : deck.due > 0 ? `${deck.due} due now` : "All caught up"}
                   </span>
-                  {deck.total > 0 ? (
-                    <Link href={`/flashcards/${deck.id}/study`} className={buttonClass(deck.due > 0 ? "primary" : "secondary", "sm")}>
-                      Study
-                    </Link>
+                  {deck.total > 1 ? (
+                    <span className="flex gap-1.5">
+                      <Link href={`/flashcards/${deck.id}/learn`} className={buttonClass("secondary", "sm")}>
+                        Learn
+                      </Link>
+                      <Link href={`/flashcards/${deck.id}/study`} className={buttonClass(deck.due > 0 ? "primary" : "secondary", "sm")}>
+                        Review
+                      </Link>
+                    </span>
                   ) : (
-                    <Link href={`/flashcards/${deck.id}`} className={buttonClass("secondary", "sm")}>
+                    <Link href={`/flashcards/${deck.id}/edit`} className={buttonClass("secondary", "sm")}>
                       Add cards
                     </Link>
                   )}

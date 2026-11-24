@@ -6,6 +6,7 @@ import { Plus, X } from "lucide-react";
 import { changePassword, deleteAccount } from "@/lib/actions/auth";
 import { updateCustomStatuses, updateNotificationPrefs, updateProfile } from "@/lib/actions/profile";
 import { DEFAULT_STATUSES, GRADE_LEVELS, STRANDS } from "@/lib/constants";
+import { PushToggle } from "@/components/shell/push-toggle";
 import { ThemePicker } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -35,12 +36,14 @@ export function SettingsForm({
   prefs,
   customStatuses,
   emailReady,
+  pushKey,
 }: {
   profile: { displayName: string; gradeLevel: string | null; strand: string | null; targetCourse: string | null; timezone: string };
   email: string;
   prefs: Prefs;
   customStatuses: string[];
   emailReady: boolean;
+  pushKey: string | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -147,14 +150,20 @@ export function SettingsForm({
         <ThemePicker />
       </Section>
 
-      <Section title="Notifications" description="Reminders arrive at 14 days, 7 days and 48 hours before a date.">
+      <Section
+        title="Notifications"
+        description="Deadline and exam reminders arrive 14 days, 7 days and 2 days before. Each task can have its own reminder."
+      >
         <div className="space-y-3">
+          <div className="border-b border-line pb-3">
+            <PushToggle publicKey={pushKey} />
+          </div>
           {(
             [
               ["deadlines", "Application and scholarship deadlines"],
               ["exams", "Entrance exam dates"],
               ["documents", "Requirements still missing close to a deadline"],
-              ["tasks", "Tasks due today"],
+              ["tasks", "Task reminders and overdue tasks"],
               ["reviews", "Scheduled review sessions"],
               ["announcements", "Highlight new admissions updates on the dashboard"],
             ] as const

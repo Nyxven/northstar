@@ -199,6 +199,16 @@
 .card-in-prev {
   animation: card-in-prev 0.3s var(--ease-out-soft) both;
 }
+/* Match: a wrong pair shakes. */
+@keyframes shake {
+  0%,
+  100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[shake_0\.35s\] { animation: none; }
+}
 @keyframes card-in-next {
   from { opacity: 0; transform: translateX(28px); }
   to { opacity: 1; transform: none; }

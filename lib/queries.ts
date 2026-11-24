@@ -46,6 +46,8 @@ export const getShellNotifications = cache(async (userId: string) => {
       href: n.href,
       read: Boolean(n.readAt),
       ago: timeAgo(n.createdAt),
+      type: n.type,
+      createdAt: n.createdAt.toISOString(),
     })),
   };
 });

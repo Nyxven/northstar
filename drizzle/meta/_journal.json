@@ -36,6 +36,13 @@
       "when": 1795015031590,
       "tag": "0004_study_tools",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795531074187,
+      "tag": "0005_trackers",
+      "breakpoints": true
     }
   ]
 }

@@ -21,8 +21,18 @@ export type TaskDraft = {
   priority: string;
   category: string;
   recurrence: string;
+  remindDays?: number | null;
   applicationId: string | null;
 };
+
+export const REMINDER_CHOICES = [
+  { value: "0", label: "On the day" },
+  { value: "1", label: "1 day before" },
+  { value: "2", label: "2 days before" },
+  { value: "3", label: "3 days before" },
+  { value: "7", label: "1 week before" },
+  { value: "-1", label: "Don't remind me" },
+];
 
 export function TaskDialog({
   open,
@@ -74,6 +84,7 @@ export function TaskDialog({
         priority: (text("priority") || "medium") as "high" | "medium" | "low",
         category: (text("category") || "Personal") as (typeof TASK_CATEGORIES)[number],
         recurrence: (text("recurrence") || initial.recurrence || "none") as "none" | "daily" | "weekly" | "monthly",
+        remindDays: text("remindDays") ? Number(text("remindDays")) : (initial.remindDays ?? null),
         applicationId: text("applicationId") || initial.applicationId || null,
       });
       if (!result.ok) return setError(result.error);
@@ -106,6 +117,17 @@ export function TaskDialog({
           <Field label="Due date" htmlFor="task-due" optional>
             <Input id="task-due" name="dueDate" type="date" defaultValue={initial.dueDate ?? ""} />
           </Field>
+          <Field label="Remind me" htmlFor="task-remind">
+            <Select id="task-remind" name="remindDays" defaultValue={String(initial.remindDays ?? 0)}>
+              {REMINDER_CHOICES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           <Field label="Priority" htmlFor="task-priority">
             <Select id="task-priority" name="priority" defaultValue={initial.priority}>
               {PRIORITIES.map((p) => (
@@ -115,16 +137,16 @@ export function TaskDialog({
               ))}
             </Select>
           </Field>
+          <Field label="Category" htmlFor="task-category">
+            <Select id="task-category" name="category" defaultValue={initial.category}>
+              {TASK_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+          </Field>
         </div>
-        <Field label="Category" htmlFor="task-category">
-          <Select id="task-category" name="category" defaultValue={initial.category}>
-            {TASK_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-        </Field>
 
         {more ? (
           <div className="animate-fade-in space-y-4">

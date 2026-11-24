@@ -35,6 +35,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Logo } from "@/components/ui/logo";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { InstallPrompt } from "./install-prompt";
+import { ReminderPopup } from "./reminder-popup";
 import { MOBILE_TABS, NAV, SECONDARY_NAV, isActive, type NavItem } from "./nav";
 import { ThemeToggle } from "./theme";
 
@@ -50,6 +51,8 @@ export type ShellNotification = {
   href: string | null;
   read: boolean;
   ago: string;
+  type: string;
+  createdAt: string;
 };
 
 function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate?: () => void }) {
@@ -228,7 +231,7 @@ function QuickAdd({ onAddTask }: { onAddTask: () => void }) {
       <MenuItem icon={<Timer />} onSelect={() => router.push("/focus")}>
         Focus session
       </MenuItem>
-      <MenuItem icon={<Layers />} onSelect={() => router.push("/flashcards?new=1")}>
+      <MenuItem icon={<Layers />} onSelect={() => router.push("/flashcards/new")}>
         Flashcard deck
       </MenuItem>
       <MenuItem icon={<ClipboardList />} onSelect={() => router.push("/quizzes/new")}>
@@ -332,6 +335,7 @@ export function AppShell({
       </main>
 
       <InstallPrompt />
+      <ReminderPopup items={notifications} />
 
       {/* Mobile tab bar */}
       <nav

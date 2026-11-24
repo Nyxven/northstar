@@ -47,7 +47,7 @@ const QUICK_ACTIONS = [
   { href: "/focus", label: "Start Pomodoro", icon: Timer },
   { href: "/whiteboard", label: "Whiteboard", icon: PenLine },
   { href: "/practice/new", label: "Practice test", icon: ClipboardCheck },
-  { href: "/flashcards?new=1", label: "Create flashcards", icon: Layers },
+  { href: "/flashcards/new", label: "Create flashcards", icon: Layers },
   { href: "/quizzes/new", label: "Generate quiz", icon: ClipboardList },
   { href: "/assistant", label: `Ask ${MASCOT_NAME}`, icon: MessageCircle },
 ];

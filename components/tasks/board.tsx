@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CircleCheckBig, MoreHorizontal, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { BellOff, BellRing, CircleCheckBig, MoreHorizontal, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import { deleteTask, saveTask, toggleTask } from "@/lib/actions/tasks";
 import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -61,6 +61,12 @@ export function TaskItem({
           <span className={cn("size-1.5 shrink-0 rounded-full", PRIORITY_DOT[task.priority] ?? "bg-faint")} title={`${task.priority} priority`} />
           <span className="truncate">{task.title}</span>
           {task.recurrence !== "none" ? <Repeat className="size-3 shrink-0 text-faint" aria-label={`Repeats ${task.recurrence}`} /> : null}
+          {task.dueDate && !task.done && (task.remindDays ?? 0) > 0 ? (
+            <span title={`Reminder ${task.remindDays === 7 ? "1 week" : `${task.remindDays} day${task.remindDays === 1 ? "" : "s"}`} before`}>
+              <BellRing className="size-3 shrink-0 text-accent-text" aria-label="Early reminder set" />
+            </span>
+          ) : null}
+          {task.dueDate && !task.done && task.remindDays === -1 ? <BellOff className="size-3 shrink-0 text-faint" aria-label="No reminder" /> : null}
         </span>
         {!compact ? (
           <span className="mt-0.5 block truncate pl-3.5 text-xs text-faint">{[task.category, applicationLabel].filter(Boolean).join(" · ")}</span>

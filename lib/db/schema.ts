@@ -196,6 +196,8 @@ export const tasks = pgTable(
     priority: text("priority").notNull().default("medium"),
     category: text("category").notNull().default("Personal"),
     recurrence: text("recurrence").notNull().default("none"),
+    /** Days before the due date to send a reminder. Null means on the day; -1 means never. */
+    remindDays: integer("remind_days"),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -485,6 +487,41 @@ export type MonitorStats = {
   notes: string[];
 };
 
+/** One date in an application cycle, with the sentence from the source that states it. */
+export type PeriodMilestone = {
+  label: string;
+  date: string;
+  kind: "opens" | "deadline" | "exam" | "results" | "other";
+  evidence: string | null;
+};
+
+/**
+ * The current application period of each school and scholarship in the catalog,
+ * found by the daily deadline tracker. Shared by every student; the catalog id
+ * is the key, so there is one current period per school.
+ */
+export const admissionPeriods = pgTable("admission_periods", {
+  id: id(),
+  sourceKey: text("source_key").notNull().unique(),
+  /** e.g. "AY 2027-2028". */
+  cycle: text("cycle"),
+  opensOn: date("opens_on"),
+  /** The last day to apply. */
+  closesOn: date("closes_on"),
+  milestones: jsonb("milestones").$type<PeriodMilestone[]>().notNull().default([]),
+  /** Accepts applications all year, with no single deadline. */
+  rolling: boolean("rolling").notNull().default(false),
+  sourceUrl: text("source_url"),
+  sourceName: text("source_name"),
+  /** official (the school's or agency's own site) or unverified (news, reposts, social posts). */
+  verification: text("verification").notNull().default("official"),
+  note: text("note"),
+  /** When the dates were last confirmed from a source. */
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  /** When the tracker last looked, whether or not it found anything new. */
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const monitorRuns = pgTable("monitor_runs", {
   id: id(),
   trigger: text("trigger").notNull().default("cron"),
@@ -513,12 +550,31 @@ export const notifications = pgTable(
     dedupeKey: text("dedupe_key").notNull(),
     readAt: timestamp("read_at", { withTimezone: true }),
     emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    /** Set once sent to the student's devices as a push notification. */
+    pushedAt: timestamp("pushed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex("notifications_dedupe_idx").on(t.userId, t.dedupeKey),
     index("notifications_user_idx").on(t.userId, t.readAt, t.createdAt),
   ],
+);
+
+/** Browsers and installed apps that agreed to receive push notifications. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
 );
 
 /* ------------------------------------------------------------------ */

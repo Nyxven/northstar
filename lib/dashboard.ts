@@ -74,6 +74,15 @@ export async function getDashboard(user: CurrentUser) {
     }
     if (a.examDate && a.examDate >= today) deadlines.push({ id: `${a.id}-e`, title: name, label: "Entrance exam", date: a.examDate, href });
     if (a.opensOn && a.opensOn >= today && open) deadlines.push({ id: `${a.id}-o`, title: name, label: "Applications open", date: a.opensOn, href });
+    /* Dates from the deadline tracker fill in where the student has not entered their own. */
+    const t = a.tracked;
+    if (t && open) {
+      if (!a.deadline && t.deadline && t.deadline.date >= today) deadlines.push({ id: `${a.id}-td`, title: name, label: `${t.deadline.label} (tracked)`, date: t.deadline.date, href });
+      if (!a.deadline && t.next && t.next.kind === "deadline" && t.next.date !== t.deadline?.date) {
+        deadlines.push({ id: `${a.id}-tn`, title: name, label: `${t.next.label} (tracked)`, date: t.next.date, href });
+      }
+      if (!a.examDate && t.exam) deadlines.push({ id: `${a.id}-te`, title: name, label: `${t.exam.label} (tracked)`, date: t.exam.date, href });
+    }
   }
   deadlines.sort((a, b) => a.date.localeCompare(b.date));
 
@@ -83,8 +92,9 @@ export async function getDashboard(user: CurrentUser) {
     priorities.push({ id: `t-${t.id}`, taskId: t.id, title: t.title, detail: `${Math.abs(daysBetween(today, t.dueDate as string))} days overdue`, href: "/tasks", tone: "red" });
   }
   for (const a of apps) {
-    if (SETTLED_STATUSES.has(a.status) || !a.deadline) continue;
-    const left = daysBetween(today, a.deadline);
+    const deadline = a.deadline ?? a.tracked?.deadline?.date ?? null;
+    if (SETTLED_STATUSES.has(a.status) || !deadline) continue;
+    const left = daysBetween(today, deadline);
     if (left < 0 || left > 7) continue;
     const name = a.category === "cet" && a.program ? a.program : a.institution;
     const missing = a.requirementsTotal - a.requirementsDone;
