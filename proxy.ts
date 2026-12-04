@@ -29,6 +29,11 @@ export async function proxy(request: NextRequest) {
   const isAuthPage = AUTH_PAGES.some((p) => pathname === p);
 
   if (isAuthPage) {
+    if (signedIn && pathname === "/login" && request.nextUrl.searchParams.has("expired")) {
+      const response = NextResponse.next();
+      response.cookies.set("northstar_session", "", { path: "/", maxAge: 0 });
+      return response;
+    }
     return signedIn && pathname !== "/reset-password"
       ? NextResponse.redirect(new URL("/dashboard", request.url))
       : NextResponse.next();

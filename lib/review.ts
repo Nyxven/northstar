@@ -106,7 +106,7 @@ export const REVIEW_TRACKS: ReviewTrack[] = [
     name: "UPCAT coverage",
     short: "UPCAT",
     description: "Mathematics, Science, Reading Comprehension and Language Proficiency, topic by topic.",
-    basis: "Based on The Maroon Bluebook, 4th edition, as listed in your review sheet, with the video linked to each topic.",
+    basis: "Based on The Maroon Bluebook, 4th edition, as listed in your review sheets, with the videos they link for each topic.",
     subjects: UPCAT_SUBJECTS,
   },
   {
@@ -256,9 +256,23 @@ const SHEET_ALIASES: Record<string, string> = {
   "Atoms, Compounds, lons": "Atoms, Compounds, Ions",
   "Mole, Avogadro's Number lons and lonic": "Mole, Avogadro's Number, Ions and Ionic Compounds",
   "Compounds Shells, Subshells, Orbitals": "Shells, Subshells and Orbitals",
+  /* The second UPCAT tracker's spellings. */
+  Mythology: "Mythology and Fable",
+  Fable: "Mythology and Fable",
+  "Kinetic Formula": "Kinematic Formulas",
+  "Metal and Non-metal Families": "Metals and Nonmetals Families",
+  Electronegativiity: "Electronegativity",
+  "Main Parts of a Sentence": "Main Parts of the Sentence",
+  "Subject-Verb Agreement": "Subject-Verb",
+  "Pronoun-Antecedent Agreement": "Pronoun-Antecedent",
+  "Basic Sentence Structure": "Basic Sentence Structures",
+  "Algebraic Expression": "Algebraic Expressions",
+  "Discounts, Markups, Interests, Conversion": "Discounts, Markups, Interest and Conversions",
+  "Mole, Avogadro's Number": "Mole, Avogadro's Number, Ions and Ionic Compounds",
+  "Real and Imaginary Numbers": "Real and Imaginary Numbers, Number Properties",
 };
 /* Section headings that some sheets give a status to; they aren't topics. */
-const SHEET_HEADINGS = new Set(["chemistry", "physics", "biology", "algebra", "geometry", "arithmetic", "trigonometry", "statistics", "astronomy", "earth science", "general science"]);
+const SHEET_HEADINGS = new Set(["chemistry", "physics", "biology", "algebra", "geometry", "arithmetic", "trigonometry", "statistics", "astronomy", "earth science", "general science", "error identification", "agreement", "english", "tagalog", "parts of speech", "cell biology", "human biology", "functions and graphs"]);
 
 /** Matches sheet rows to coverage topics by name; the rest are returned as unmatched. */
 export function matchRows(rows: SheetRow[], track: string) {

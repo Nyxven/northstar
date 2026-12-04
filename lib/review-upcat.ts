@@ -1,10 +1,11 @@
 import type { ReviewSubject } from "./review";
 
 /**
- * UPCAT coverage as listed in the owner's review sheet ("UPCAT coverage based on
- * The Maroon Bluebook, 4th edition"), with the video linked to each topic there.
- * Every video was checked on 2026-12-04: title and channel come from YouTube.
- * Generated once from the sheet; edit by hand from here.
+ * UPCAT coverage as listed in the owner's review sheets: "UPCAT coverage based on
+ * The Maroon Bluebook, 4th edition" (topics and first video), plus the second
+ * UPCAT progress tracker the owner shared (another video for 63 topics). Every
+ * video was checked on 2026-12-04: title and channel come from YouTube.
+ * Generated once from the sheets; edit by hand from here.
  */
 export const UPCAT_SUBJECTS: ReviewSubject[] = [
   {
@@ -25,6 +26,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Order of Arithmetic Operations: PEMDAS",
                 "publisher": "Professor Dave Explains",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=saTBf8AO4Ok",
+                "title": "Order of Operations - Made Easy!",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
               }
             ]
           },
@@ -37,6 +44,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "OPERATIONS OF INTEGERS | GRADE 6",
                 "publisher": "Sheena Doria",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=O6bRgxVRoZ4",
+                "title": "How to Add, Subtract, Multiply, and Divide Integers | A Review of Integers | Math with Mr. J",
+                "publisher": "Math with Mr. J",
+                "kind": "video"
               }
             ]
           },
@@ -48,6 +61,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/XGbOiYhHY2c?feature=shared",
                 "title": "Math Antics - Prime Factorization",
                 "publisher": "mathantics",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=KpEyLdXukAA",
+                "title": "Prime Factorization Explained!",
+                "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
               }
             ]
@@ -85,6 +104,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Math Antics - Fractions and Decimals",
                 "publisher": "mathantics",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=xYZQaRf_Rz8",
+                "title": "How To Convert Decimals to Fractions",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
               }
             ]
           },
@@ -109,6 +134,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Math Antics - What Are Percentages?",
                 "publisher": "mathantics",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=WYWPuG-8U5Q",
+                "title": "Percentages Made Easy!",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
               }
             ]
           },
@@ -119,6 +150,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
               {
                 "url": "https://youtube.com/playlist?list=PLtQqxDEgSqMCJ9UsfsVPcOKSll6RQsCWh&si=YWdZEK5UYsZXnN_z",
                 "title": "Discounts and Mark Ups",
+                "publisher": "Team Lyqa",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=yqcviyn5wxs&list=PLtQqxDEgSqMCJ9UsfsVPcOKSll6RQsCWh",
+                "title": "Missing Discount Rate | Math Word Problem - UPCAT and CSE Review",
                 "publisher": "Team Lyqa",
                 "kind": "video"
               }
@@ -132,6 +169,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/f6tHqOmIj1E?si=-w1JikvMVnmVlXfa",
                 "title": "Divisibility Rules",
                 "publisher": "D!NG",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=gEbpMuPs6Uk&list=PLtQqxDEgSqMCX5YXm8hBD1KVshwQMBcgq",
+                "title": "Divisibility Rules: Factoring By 2, 3, 4, 5 [CC] - Speed Math Technique - Civil Service Review",
+                "publisher": "Team Lyqa",
                 "kind": "video"
               }
             ]
@@ -163,6 +206,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "MATHEMATICAL SYSTEM || POSTULATES AND THEOREM || GRADE 8 MATHEMATICS Q3",
                 "publisher": "WOW MATH",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=F8yukF4oXA0",
+                "title": "Postulates and Theorems in Geometry",
+                "publisher": "Teacher E",
+                "kind": "video"
               }
             ]
           },
@@ -174,6 +223,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/WqhlG3Vakw8?si=XPR3OCv2iK_JgpGe",
                 "title": "Math Antics - The Pythagorean Theorem",
                 "publisher": "mathantics",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=d8EA5TxGzcY",
+                "title": "Pythagorean Theorem",
+                "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
               }
             ]
@@ -187,6 +242,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Basic Euclidean Geometry: Points, Lines, and Planes",
                 "publisher": "Professor Dave Explains",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=DHDKaIuUGnA&list=PLU_DCVXL8MyMfSj1cUq05oB6enr8aVRGg",
+                "title": "Grade 12 Proportionality Theorem: #1",
+                "publisher": "Kevinmathscience",
+                "kind": "video"
               }
             ]
           },
@@ -199,6 +260,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Non-Euclidean Geometry Explained - Hyperbolica Devlog #1",
                 "publisher": "CodeParade",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=Di9Kgr7Bu54",
+                "title": "Non-Euclidean Geometry in 2 Minutes",
+                "publisher": "2 Minute Expert",
+                "kind": "video"
               }
             ]
           },
@@ -210,6 +277,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/e4o7X6LyX-I?si=s_qDXnwsc_Utb5YV",
                 "title": "Parallel and Perpendicular Lines, Transversals, Alternate Interior Angles, Alternate Exterior Angles",
                 "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=DCgCdTUrMZQ",
+                "title": "Lines and Angles Class 9",
+                "publisher": "Manocha Academy",
                 "kind": "video"
               }
             ]
@@ -247,6 +320,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Surface Area and Volume Review (Geometry)",
                 "publisher": "Mario's Math Tutoring",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=JnLDmw3bbuw",
+                "title": "Area of a Rectangle, Triangle, Circle & Sector, Trapezoid, Square, Parallelogram, Rhombus, Geometry",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
               }
             ]
           },
@@ -257,6 +336,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
               {
                 "url": "https://youtu.be/D4nGkWOPb6M?si=KJWuG1D0HYe9uxfF",
                 "title": "Circles - Area, Circumference, Radius & Diameter Explained!",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=w_sR3DHzTt0",
+                "title": "How To Calculate The Circumference of a Circle",
                 "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
               }
@@ -276,6 +361,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/82vEUReURYw?si=jIAZbhhignhj4qBv",
                 "title": "Introduction to Sets and Set Notation",
                 "publisher": "Mathispower4u",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=FLgiccWl434",
+                "title": "Set Builder Notation and Roster Method",
+                "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
               }
             ]
@@ -312,6 +403,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/RBWk90ItLgU?si=ta8Hebq_6-lgpMCD",
                 "title": "YouTube video",
                 "publisher": "YouTube",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=ZvL9aDGNHqA",
+                "title": "Polynomials - Adding, Subtracting, Multiplying and Dividing Algebraic Expressions",
+                "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
               }
             ]
@@ -505,6 +602,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Domain and Range Functions & Graphs - Linear, Quadratic, Rational, Logarithmic & Square Root",
                 "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=KirGQOwjBVI",
+                "title": "Domain and Range of a Function From a Graph",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
               }
             ]
           },
@@ -517,6 +620,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Graphing Quadratic Functions In Standard Form Using X & Y Intercepts | Algebra",
                 "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=S7YFJ3poK44",
+                "title": "How To Find The Domain and Range of a Quadratic Function",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
               }
             ]
           },
@@ -527,6 +636,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
               {
                 "url": "https://youtu.be/XE-Z2-F3oWw?si=FHkjSn-Y2_-l-AEb",
                 "title": "Graphing Rational Functions With Vertical, Horizontal & Slant Asymptotes, Holes, Domain & Range",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=bWVhwYdSnfk",
+                "title": "Graphing Rational Functions Using Transformations With Vertical and Horizontal Asymptotes",
                 "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
               }
@@ -575,6 +690,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
               {
                 "url": "https://youtu.be/8t9_IXFzH_M?si=vxcv_RthX45e3qRy",
                 "title": "How To Graph Radical Functions & Determine The Domain and Range",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=SLV600BpHpE",
+                "title": "Graphing Radical Functions Using Transformations & Plotting Points",
                 "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
               }
@@ -655,6 +776,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "The Unit Circle, Basic Introduction, Trigonometry",
                 "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=75dMcyCUo2g",
+                "title": "The Easiest Way to Memorize the Trigonometric Unit Circle",
+                "publisher": "Professor Dave Explains",
+                "kind": "video"
               }
             ]
           },
@@ -721,6 +848,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Mean, Median, and Mode of Grouped Data & Frequency Distribution Tables   Statistics",
                 "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=1M6KDrFAYFE",
+                "title": "Statistics - Measures of Central Tendency | CSE and UPCAT Review",
+                "publisher": "Team Lyqa",
+                "kind": "video"
               }
             ]
           },
@@ -770,6 +903,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Structure Of The Earth | The Dr. Binocs Show | Educational Videos For Kids",
                 "publisher": "Peekaboo Kidz",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=IHHFsLPKGLE",
+                "title": "Science 1 - The Earth’s Surface | Landforms & Waterforms",
+                "publisher": "Teacher Dada",
+                "kind": "video"
               }
             ]
           },
@@ -781,6 +920,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/ZkHp_nnU9DY?si=QPJPmjGoO3_FbVuV",
                 "title": "Exploring Rocks and Minerals",
                 "publisher": "Mike Sammartano",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=CeuYx-AbZdo",
+                "title": "Types Of Rocks | The Dr. Binocs Show | Learn Videos For Kids",
+                "publisher": "Peekaboo Kidz",
                 "kind": "video"
               }
             ]
@@ -806,6 +951,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Plate Tectonics Explained | Plate Boundaries | Convection Currents",
                 "publisher": "2 Minute Classroom",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=kwfNGatxUJI",
+                "title": "Plate Tectonics Explained",
+                "publisher": "MinuteEarth",
+                "kind": "video"
               }
             ]
           },
@@ -817,6 +968,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/gLT1J8je5lo?si=3NuVwnoITzFI1ILb",
                 "title": "ESS2D - Weather and Climate",
                 "publisher": "Bozeman Science",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=YbAWny7FV3w",
+                "title": "Weather vs. Climate: Crash Course Kids #28.1",
+                "publisher": "Crash Course Kids",
                 "kind": "video"
               }
             ]
@@ -830,6 +987,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "The Earth's Water",
                 "publisher": "Geography Realm",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=wZK2xTNzgq8",
+                "title": "How Much Water Is on Earth?",
+                "publisher": "NASA Space Place",
+                "kind": "video"
               }
             ]
           },
@@ -840,6 +1003,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
               {
                 "url": "https://youtu.be/AOhQ4gj4Ng8?si=eqgTK0Ayz9kp12Yu",
                 "title": "GCSE Physics - Introduction to Energy Sources",
+                "publisher": "Cognito",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=N5mHKqcit9I",
+                "title": "GCSE Physics - Energy Resources - Renewables & Non-renewables | Uses | Sources of Electricity",
                 "publisher": "Cognito",
                 "kind": "video"
               }
@@ -872,6 +1041,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Black Hole Star – The Star That Shouldn't Exist",
                 "publisher": "Kurzgesagt – In a Nutshell",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=kOEDG3j1bjs",
+                "title": "Black Holes 101 | National Geographic",
+                "publisher": "National Geographic",
+                "kind": "video"
               }
             ]
           },
@@ -896,6 +1071,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Earth's Rotation & Revolution: Crash Course Kids 8.1",
                 "publisher": "Crash Course Kids",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=6SzjlsuyTdk",
+                "title": "EARTH'S ROTATION & REVOLUTION | Why Do We Have Seasons? | The Dr Binocs Show | Peekaboo Kidz",
+                "publisher": "Peekaboo Kidz",
+                "kind": "video"
               }
             ]
           },
@@ -907,6 +1088,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/UHK-fbdbwF8?si=dMkERTcpIewhP1W2",
                 "title": "Comets, Asteroids, and Meteors | Learn all about what they are made of and how they differ",
                 "publisher": "Learn Bright",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=bS3TUj0bnXY",
+                "title": "What's The Difference Between Comets, Asteroids, Meteoroids, Meteors & Meteorites?",
+                "publisher": "Insane Curiosity",
                 "kind": "video"
               }
             ]
@@ -931,6 +1118,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/n7tnHPDH5d8?si=Qv4PmSu9OEyPcBEa",
                 "title": "Lunar and Solar Eclipse Explained: A Beginner’s Guide to Eclipses",
                 "publisher": "Science ABC",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=TKaxDGkOBLo",
+                "title": "All About Eclipse | Solar and Lunar Eclipse Explained | Different Phases of the Moon | Dr. Binocs",
+                "publisher": "Peekaboo Kidz",
                 "kind": "video"
               }
             ]
@@ -961,6 +1154,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/vwAJ8ByQH2U?si=TaEzMU2X9v1ZEJzf",
                 "title": "Biology - Intro to Cell Structure - Quick Review!",
                 "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=URUJD5NEXC8",
+                "title": "Biology: Cell Structure I Nucleus Medical Media",
+                "publisher": "Nucleus Medical Media",
                 "kind": "video"
               }
             ]
@@ -1010,6 +1209,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Introduction to Genetics - DNA, RNA, Genes, Nucleosides, Nucleotides, Transcription, Translation",
                 "publisher": "Medicosis Perfectionalis",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=v8tJGlicgp8",
+                "title": "Genetics 101 | National Geographic",
+                "publisher": "National Geographic",
+                "kind": "video"
               }
             ]
           },
@@ -1033,6 +1238,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/8kK2zwjRV0M?si=9HYwS8aXMunSzqXE",
                 "title": "DNA Structure and Replication: Crash Course Biology #10",
                 "publisher": "CrashCourse",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=8m6hHRlKwxY",
+                "title": "DNA, Chromosomes, Genes, and Traits: An Intro to Heredity",
+                "publisher": "Amoeba Sisters",
                 "kind": "video"
               }
             ]
@@ -1142,6 +1353,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Taxonomy: Life's Filing System - Crash Course Biology #19",
                 "publisher": "CrashCourse",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=xwFM006dacM",
+                "title": "Taxonomy | Classification of Living Organisms",
+                "publisher": "MAD GARDEN Science",
+                "kind": "video"
               }
             ]
           },
@@ -1165,6 +1382,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/cQIU0yJ8RBg?si=ikoED3zqOivorpB-",
                 "title": "12 Organ Systems | Roles & functions | Easy science lesson",
                 "publisher": "Learn Easy Science",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=0JDCViWGn-0",
+                "title": "Human Body Systems Overview (Updated 2024)",
+                "publisher": "Amoeba Sisters",
                 "kind": "video"
               }
             ]
@@ -1207,6 +1430,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/hkBrw2fG75U?si=zbsJtRu_brJBYXGp",
                 "title": "GCSE Chemistry - States of Matter & Changing State",
                 "publisher": "Cognito",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=MrTxRn9MNWM",
+                "title": "States of Matter : Solid Liquid Gas",
+                "publisher": "Manocha Academy",
                 "kind": "video"
               }
             ]
@@ -1262,7 +1491,14 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
           {
             "key": "atomic-structure",
             "name": "Atomic Structure",
-            "sources": []
+            "sources": [
+              {
+                "url": "https://www.youtube.com/watch?v=OH-aSu-rWgk",
+                "title": "Chemistry - Atomic Structure - EXPLAINED!",
+                "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
+              }
+            ]
           },
           {
             "key": "atomic-mass",
@@ -1321,6 +1557,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "GCSE Chemistry - Metals and Non-Metals",
                 "publisher": "Cognito",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=dpyfCuXVSkg",
+                "title": "Metals, Nonmetals & Metalloids",
+                "publisher": "Ysci",
+                "kind": "video"
               }
             ]
           },
@@ -1344,6 +1586,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/S_k0kr2eZSQ?si=n2sj9RHuyjRwgWDO",
                 "title": "Introduction to Ionic Bonding and Covalent Bonding",
                 "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=5gEWOh630b8",
+                "title": "Chemical Bonding Explained | Ionic, Covalent and Metallic | GCSE Chemistry",
+                "publisher": "Science Workshop",
                 "kind": "video"
               }
             ]
@@ -1459,6 +1707,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Physics - Acceleration & Velocity - One Dimensional Motion",
                 "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=4dCrkp8qgLU",
+                "title": "Position/Velocity/Acceleration Part 1: Definitions",
+                "publisher": "Professor Dave Explains",
+                "kind": "video"
               }
             ]
           },
@@ -1471,6 +1725,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Kinematics Physics Formulas",
                 "publisher": "The Organic Chemistry Tutor",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=ZsfeyBynO7s",
+                "title": "Kinetic Energy Formula | Physics Animation",
+                "publisher": "EarthPen",
+                "kind": "video"
               }
             ]
           },
@@ -1482,6 +1742,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/8NLzuURxFwY?si=9O0XEjos6d0-cMyu",
                 "title": "Introduction to Projectile Motion - Formulas and Equations",
                 "publisher": "The Organic Chemistry Tutor",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=aY8z2qO44WA",
+                "title": "Kinematics Part 3: Projectile Motion",
+                "publisher": "Professor Dave Explains",
                 "kind": "video"
               }
             ]
@@ -1874,6 +2140,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "What makes a poem … a poem? - Melissa Kovacs",
                 "publisher": "TED-Ed",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=ImBO35GznsY",
+                "title": "The Beginning Poet's Quickstart Guide: 4 Lyrical Principles for Writing Poetry",
+                "publisher": "Writing with Andrew",
+                "kind": "video"
               }
             ]
           },
@@ -1885,6 +2157,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/ck4-yIn5TD8?si=5lUlLn9Fp7tkPYfg",
                 "title": "How to Write an A+ Analytical Essay (Easy Step by Step Guide)",
                 "publisher": "NLW Studio",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=GauwoIz_nHI",
+                "title": "What SHOULD You Include in a Letter / Article / Leaflet / Essay / Speech? (AQA Forms of Writing)",
+                "publisher": "Mr Bruff",
                 "kind": "video"
               }
             ]
@@ -1910,6 +2188,18 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Differences Between Myths, Legends, Folktales, & Fairytales",
                 "publisher": "Irish Myths",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=HeX6CX5LEj0",
+                "title": "What Is Myth? Crash Course World Mythology #1",
+                "publisher": "CrashCourse",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=afPUwPAy8sQ",
+                "title": "What is a Fable?",
+                "publisher": "Learn With Me Mrs. Sullivan",
+                "kind": "video"
               }
             ]
           },
@@ -1921,6 +2211,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/Gs9ZGW_1oMM?si=YrbT75zbsI7JYW0k",
                 "title": "Distinguishing fact from opinion",
                 "publisher": "Snap Language",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=aGbhJ0aETYs",
+                "title": "Fact or Opinion - How can you know which is which?",
+                "publisher": "Team Lyqa",
                 "kind": "video"
               }
             ]
@@ -1955,6 +2251,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/McRJi9zPwAo?si=wBat3pG9lcu5A_oK",
                 "title": "Mga Bahagi ng Pananalita/Parts of Speech",
                 "publisher": "Kimi Baguio",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=MbpLuyNxr7k&list=PLfG2kNmC2lCHbcBdvW0mFl8EljikiPvW1",
+                "title": "Mga Bahagi ng Pananalita│Lesson for Learning│raaandyj",
+                "publisher": "Learn with Raaandyj",
                 "kind": "video"
               }
             ]
@@ -1991,6 +2293,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/U3PyUoRu6yw?si=m9mYkyd3gPO_QjCo",
                 "title": "Tayutay | Mga Uri ng Tayutay at Mga Halimbawa | Filipino Aralin- Tayutay Figure of Speech & Example",
                 "publisher": "Araling Pilipino",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=q2saMGiDvGk",
+                "title": "TAYUTAY:  Uri ng Tayutay at Mga Halimbawa | NoypiTV",
+                "publisher": "NoypiTV",
                 "kind": "video"
               }
             ]
@@ -2029,6 +2337,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "NOUNS | Basic English Grammar Course | 5  lessons",
                 "publisher": "Shaw English Online",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=6wz2Daf1n8c",
+                "title": "Types of Nouns",
+                "publisher": "Team Lyqa",
+                "kind": "video"
               }
             ]
           },
@@ -2053,6 +2367,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Learn All English Verb Tenses (Easiest Method)",
                 "publisher": "Brian Wiles",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=82jtl7FAPsQ",
+                "title": "YouTube video",
+                "publisher": "YouTube",
+                "kind": "video"
               }
             ]
           },
@@ -2064,6 +2384,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/LiYxv0vudmc?si=D5w9D6xOfzU4-ZYa",
                 "title": "Adjectives – English Grammar Lessons",
                 "publisher": "Ellii (formerly ESL Library)",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=hifcUYaACzI",
+                "title": "Parts of Speech for Kids: What is an Adjective?",
+                "publisher": "Teaching Without Frills",
                 "kind": "video"
               }
             ]
@@ -2088,6 +2414,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/8t4JKCvdLNE?si=Kw2pEZUAUd2ELnfu",
                 "title": "10 EASY Grammar Rules For PREPOSITIONS (in, at, on, to, for, etc.)",
                 "publisher": "linguamarina",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=XyQQMj0152Q",
+                "title": "(ENGLISH) What is a Preposition? | #iQuestionPH",
+                "publisher": "iQuestion PH",
                 "kind": "video"
               }
             ]
@@ -2125,6 +2457,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Determiners: Articles, Demonstratives, Quantifiers & Possessives | EasyTeaching",
                 "publisher": "EasyTeaching",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=WwYEeRzPnsY",
+                "title": "Determiners In English Grammar With Examples | Quantifiers | Determiners - Complete Chapter|ChetChat",
+                "publisher": "ChetChat",
+                "kind": "video"
               }
             ]
           }
@@ -2154,6 +2492,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/j9kIACViG60?si=-ZEirtmc1bodohA-",
                 "title": "Pronoun-antecedent agreement | Syntax | Khan Academy",
                 "publisher": "Khan Academy",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=A9zHVXmRqiA",
+                "title": "Which PRONOUN should I use? | Pronoun-Antecedent Agreement",
+                "publisher": "Team Lyqa",
                 "kind": "video"
               }
             ]
@@ -2185,7 +2529,14 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
           {
             "key": "main-parts-of-the-sentence",
             "name": "Main Parts of the Sentence",
-            "sources": []
+            "sources": [
+              {
+                "url": "https://www.youtube.com/watch?v=Dp0jrAOUZxM",
+                "title": "(ENGLISH) What are the Parts of a Sentence? | #iQuestionPH",
+                "publisher": "iQuestion PH",
+                "kind": "video"
+              }
+            ]
           },
           {
             "key": "complements",
@@ -2220,6 +2571,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "4 Sentence Structures You Must Know | Easy Explanation | Learn with Examples",
                 "publisher": "EverydayEnglish",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=gKGpjcPjS18",
+                "title": "How to Construct Simple Sentences | CSE and UPCAT Review",
+                "publisher": "Team Lyqa",
+                "kind": "video"
               }
             ]
           }
@@ -2238,6 +2595,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "Parallelism: Identifying Errors | Sentence Correction",
                 "publisher": "Team Lyqa",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=fojkyh3qfHI",
+                "title": "PARALLEL STRUCTURE | English Lesson",
+                "publisher": "Kevin Spaans",
+                "kind": "video"
               }
             ]
           },
@@ -2249,6 +2612,12 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "url": "https://youtu.be/HdesBBnXvC4?si=8X-hDmQXO57qkoHX",
                 "title": "Redundancy Error - Sentence Correction Tips - CSE and UPCAT Review",
                 "publisher": "Team Lyqa",
+                "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=euyF3-7ehw0",
+                "title": "What is \"Redundancy\"?",
+                "publisher": "Webronaq",
                 "kind": "video"
               }
             ]
@@ -2274,13 +2643,26 @@ export const UPCAT_SUBJECTS: ReviewSubject[] = [
                 "title": "DANGLING & MISPLACED MODIFIERS | English Lesson",
                 "publisher": "Kevin Spaans",
                 "kind": "video"
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=Qu5pvwL9u4Q",
+                "title": "Writing - Misplaced Modifiers",
+                "publisher": "Adam’s English Lessons · engVid",
+                "kind": "video"
               }
             ]
           },
           {
             "key": "special-cases-of-agreement",
             "name": "Special Cases of Agreement",
-            "sources": []
+            "sources": [
+              {
+                "url": "https://www.youtube.com/watch?v=VkNM8O3SxFQ",
+                "title": "Special Rules in Subject and Verb Agreement | Charlene's TV",
+                "publisher": "Charlene's TV",
+                "kind": "video"
+              }
+            ]
           },
           {
             "key": "spelling",

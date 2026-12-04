@@ -135,7 +135,15 @@ another app's branding or mascot.
 - **Import from a sheet:** a Google Sheets link (only if shared "Anyone with the link"; only Google's CSV export URL
   built from the sheet ID is fetched) or pasted cells. Rows are read as topic, status, link; names are matched to the
   coverage, with aliases for names tidied here. Unmatched topics can be added under "From your sheet".
-  Two of the owner's three sheets were private on 2026-12-04, so they weren't read.
+  Every tab of a shared sheet is read (xlsx export, parsed by `lib/xlsx.ts`). A sheet's "Haven't started" never undoes
+  progress already recorded, so several sheets can be imported in turn.
+- **Second source per topic:** the owner later shared a second UPCAT progress tracker (a creator's shared copy); its
+  YouTube videos were added as extra sources on 63 topics (all checked). Its Google Drive mock exams were **not** added
+  to the shared coverage: their ownership is unclear and the sheet's foreword asks that the materials not be
+  redistributed. A student can still add them to their own tracker as personal links.
+- **Stale sessions:** a session cookie that is still signed but no longer matches an account (deleted, or password
+  changed elsewhere) used to loop between `/dashboard` and `/login`. Pages now send it to `/login?expired=1`, where
+  the proxy clears the cookie.
 - **Abstract reasoning practice** (`/review/abstract`): figure series, matrices, odd one out, number and letter series,
   generated from rules in `lib/abstract-reasoning.ts` (no AI), so every answer is correct by construction and the
   explanation names the rule. Odd-one-out questions are rejected unless exactly one figure stands out on any visible

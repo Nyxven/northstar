@@ -674,7 +674,7 @@ function ImportDialog({ open, trackKey, trackName, onClose }: { open: boolean; t
           ]}
         />
         {how === "link" ? (
-          <Field label="Sheet link" htmlFor="sheet-link" hint={'The sheet must be shared as "Anyone with the link". Only that tab is read.'}>
+          <Field label="Sheet link" htmlFor="sheet-link" hint={'The sheet must be shared as "Anyone with the link". Every tab is read.'}>
             <Input
               id="sheet-link"
               value={link}
@@ -706,7 +706,7 @@ function ImportDialog({ open, trackKey, trackName, onClose }: { open: boolean; t
               Found <strong>{preview.found}</strong> topics with a status. <strong>{preview.matched}</strong> match this tracker
               {preview.finished ? `, ${preview.finished} of them finished` : ""}.
             </p>
-            {preview.matched ? <p className="mt-1 text-[12.5px] text-muted">Their status here will be replaced with the sheet's.</p> : null}
+            {preview.matched ? <p className="mt-1 text-[12.5px] text-muted">Their status here takes the sheet's, except that "Haven't started" never undoes progress you already have, so you can import several sheets one after another.</p> : null}
             {preview.unmatchedCount ? (
               <div className="mt-3">
                 <p className="text-[13px]">

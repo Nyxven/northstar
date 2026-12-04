@@ -8,6 +8,7 @@ import { ActionError, authed } from "@/lib/action";
 import { db } from "@/lib/db";
 import { reviewProgress } from "@/lib/db/schema";
 import { rateLimit } from "@/lib/rate-limit";
+import { readXlsx } from "@/lib/xlsx";
 import {
   IMPORTED,
   KNOWN_KEYS,
@@ -15,7 +16,6 @@ import {
   REVIEW_TRACKS,
   isKnownSection,
   matchRows,
-  parseCsv,
   parsePasted,
   parseSheetLink,
   parseSheetRows,
@@ -103,27 +103,35 @@ export const deleteReviewTopic = authed(z.object({ itemKey: z.string().regex(/^c
 });
 
 const MAX_SHEET_BYTES = 2_000_000;
+const MAX_XLSX_BYTES = 8_000_000;
 
+/** Reads every tab of a shared Google Sheet. */
 async function fetchSheet(linkText: string): Promise<string[][]> {
   const parsed = parseSheetLink(linkText);
   if (!parsed) throw new ActionError("That doesn't look like a Google Sheets link.");
   /* Only ever Google's own export endpoint, built from the ID; the link itself is never fetched. */
-  const url = `https://docs.google.com/spreadsheets/d/${parsed.id}/export?format=csv${parsed.gid ? `&gid=${parsed.gid}` : ""}`;
+  const url = `https://docs.google.com/spreadsheets/d/${parsed.id}/export?format=xlsx`;
   let res: Response;
   try {
-    res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(15_000), cache: "no-store" });
+    res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(20_000), cache: "no-store" });
   } catch {
     throw new ActionError("Couldn't reach Google Sheets. Try again, or copy the cells and paste them instead.");
   }
   const type = res.headers.get("content-type") ?? "";
-  if (!res.ok || !type.includes("text/csv")) {
+  if (!res.ok || !type.includes("spreadsheetml")) {
     throw new ActionError(
       "This sheet is private, so Northstar can't open it. In Google Sheets choose Share, set General access to \"Anyone with the link\", then try again. Or select the cells, copy them and paste them here.",
     );
   }
-  const text = await res.text();
-  if (text.length > MAX_SHEET_BYTES) throw new ActionError("That sheet is too large to import.");
-  return parseCsv(text);
+  const declared = Number(res.headers.get("content-length") ?? 0);
+  if (declared > MAX_XLSX_BYTES) throw new ActionError("That sheet is too large to import.");
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length > MAX_XLSX_BYTES) throw new ActionError("That sheet is too large to import.");
+  try {
+    return readXlsx(buf).flatMap((sheet) => sheet.rows);
+  } catch {
+    throw new ActionError("Couldn't read that sheet. Copy the cells and paste them instead.");
+  }
 }
 
 export const importReviewSheet = authed(
@@ -152,14 +160,23 @@ export const importReviewSheet = authed(
     };
     if (!input.apply) return preview;
 
-    if (matched.length) {
+    /* "Haven't started" in a sheet never undoes progress already recorded here, so several sheets can be imported in turn. */
+    const progressed = matched.filter((m) => m.status !== "not_started");
+    const fresh = matched.filter((m) => m.status === "not_started");
+    if (progressed.length) {
       await db()
         .insert(reviewProgress)
-        .values(matched.map((m) => ({ userId: user.id, track: input.track, itemKey: m.itemKey, status: m.status })))
+        .values(progressed.map((m) => ({ userId: user.id, track: input.track, itemKey: m.itemKey, status: m.status })))
         .onConflictDoUpdate({
           target: [reviewProgress.userId, reviewProgress.itemKey],
           set: { status: sql`excluded.status`, updatedAt: new Date() },
         });
+    }
+    if (fresh.length) {
+      await db()
+        .insert(reviewProgress)
+        .values(fresh.map((m) => ({ userId: user.id, track: input.track, itemKey: m.itemKey, status: m.status })))
+        .onConflictDoNothing({ target: [reviewProgress.userId, reviewProgress.itemKey] });
     }
     if (input.addUnmatched && unmatched.length) {
       /* Topics the coverage doesn't have go to a "From your sheet" group of their own. */

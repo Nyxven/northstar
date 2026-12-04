@@ -79,7 +79,10 @@ async function loadUser(id: string, stamp: string | null): Promise<CurrentUser |
 /** For pages: sends signed-out visitors to the login screen. */
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getUser();
-  if (!user) redirect("/login");
+  /* "expired" lets the proxy clear a cookie that is still signed but no longer
+     matches an account (deleted, or password changed elsewhere); without it the
+     proxy would bounce the visitor straight back here. */
+  if (!user) redirect("/login?expired=1");
   return user;
 }
 
