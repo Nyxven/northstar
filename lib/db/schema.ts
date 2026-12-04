@@ -725,3 +725,35 @@ export const practiceAttempts = pgTable(
   },
   (t) => [index("practice_attempts_test_idx").on(t.testId, t.createdAt)],
 );
+
+/* ------------------------------------------------------------------ */
+/* Review tracker                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The student's progress on each review topic. Built-in topics (lib/review.ts)
+ * are keyed "track/subject/section/topic"; topics the student adds are keyed
+ * "custom:<uuid>" and carry their own name and place.
+ */
+export const reviewProgress = pgTable(
+  "review_progress",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    track: text("track").notNull(),
+    itemKey: text("item_key").notNull(),
+    status: text("status").notNull().default("not_started"),
+    note: text("note"),
+    /** The student's own link for the topic, shown beside the built-in sources. */
+    url: text("url"),
+    /** Only for topics the student added. */
+    name: text("name"),
+    subjectKey: text("subject_key"),
+    sectionKey: text("section_key"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("review_progress_user_item_idx").on(t.userId, t.itemKey), index("review_progress_user_track_idx").on(t.userId, t.track)],
+);

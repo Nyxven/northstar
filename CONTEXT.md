@@ -52,6 +52,7 @@ Schema in `lib/db/schema.ts`, SQL migrations in `drizzle/`, applied by `scripts/
 | `announcements`, `saved_announcements`, `monitor_runs` | Shared updates feed, per-user read/saved state, run log |
 | `notifications` | In-app reminders, unique per `(user_id, dedupe_key)`; `pushed_at` once sent to devices |
 | `admission_periods` | Shared: the current application period per catalog school or scholarship (`source_key`), with dated milestones and the sentence quoted for each, found by the daily deadline tracker |
+| `review_progress` | The student's status, note and own link per review topic (built-in topics keyed `track/subject/section/topic`; added ones `custom:<uuid>`) |
 | `push_subscriptions` | Browsers and installed apps that accepted push notifications (endpoint and keys) |
 
 Every user-owned row has `user_id` with `ON DELETE CASCADE`. **Authorization:** Neon has no row-level security here,
@@ -87,6 +88,7 @@ production database before the rebuild is on Neon branch `backup-pre-rebuild-202
 | AI assistant | `app/api/assistant/route.ts`, `components/assistant/*`, `lib/ai.ts` |
 | Updates monitor | `lib/monitor.ts`, `components/updates/feed.tsx`, `app/api/cron/daily/route.ts` |
 | Notifications and reminders | `lib/reminders.ts` (14d/7d/48h for dates, per-task reminders, overdue; idempotent), `components/shell/reminder-popup.tsx` |
+| Review tracker and abstract reasoning practice | `lib/review.ts`, `lib/review-upcat.ts`, `lib/abstract-reasoning.ts`, `lib/actions/review.ts`, `components/review/*`, `app/(app)/review` |
 | Push notifications | `lib/push.ts`, `lib/actions/push.ts`, `components/shell/push-toggle.tsx`, `push` handlers in `public/sw.js` |
 | PWA | `app/manifest.ts`, `public/sw.js`, `app/icons/[size]`, `app/offline`, `components/shell/install-prompt.tsx` |
 

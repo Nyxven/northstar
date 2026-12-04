@@ -124,6 +124,23 @@ another app's branding or mascot.
 - **Match:** six pairs, a running clock, one-second penalty per wrong pair, best time per device.
 - The set page shows the mode row; the Quizzes page lists sets with Test, Learn and Match.
 
+## Review tracker and abstract reasoning
+
+- **Review tracker** (`/review`): every topic to review, organised like the owner's Google Sheets (subject, section,
+  topic), each with a status (Haven't started, In progress, Needs review, Finished), its source and the student's own
+  note and link. Coverage lives in code: `lib/review-upcat.ts` (UPCAT, from the owner's public sheet "UPCAT coverage
+  based on The Maroon Bluebook 4th edition", 197 topics, each linked video checked on YouTube on 2026-12-04) and the
+  abstract reasoning track in `lib/review.ts` (12 topics; every source opened and checked on 2026-12-04). Progress is
+  in `review_progress` (one row per student and topic; topics the student adds are keyed `custom:<uuid>`).
+- **Import from a sheet:** a Google Sheets link (only if shared "Anyone with the link"; only Google's CSV export URL
+  built from the sheet ID is fetched) or pasted cells. Rows are read as topic, status, link; names are matched to the
+  coverage, with aliases for names tidied here. Unmatched topics can be added under "From your sheet".
+  Two of the owner's three sheets were private on 2026-12-04, so they weren't read.
+- **Abstract reasoning practice** (`/review/abstract`): figure series, matrices, odd one out, number and letter series,
+  generated from rules in `lib/abstract-reasoning.ts` (no AI), so every answer is correct by construction and the
+  explanation names the rule. Odd-one-out questions are rejected unless exactly one figure stands out on any visible
+  property. A 30,000-question check found no bad questions. Rounds of ten log study time.
+
 ## Infrastructure (IDs only)
 
 | Service | What | IDs |
@@ -138,6 +155,7 @@ another app's branding or mascot.
 | Neon | Backup before go-live | `backup-before-go-live-2026-11-17` (`br-patient-pond-b3vvzvo7`) |
 | Neon | Backup before the study tools migration | `backup-before-study-tools-2026-11-18` (`br-odd-bird-b3yojplx`) |
 | Neon | Migration 0005 (trackers, push, task reminders) | Additive only; see the deploy note for its backup |
+| Neon | Backup before the review tracker migration (0006, additive) | `backup-before-review-tracker-2026-12-04` (`br-bold-cherry-b3emp7p2`) |
 | OpenRouter | AI provider | Owner caps spend at $2 |
 | Tavily | Web search for the updates monitor | |
 | Resend | Email | Not set up |

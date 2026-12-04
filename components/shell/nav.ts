@@ -14,6 +14,7 @@ import {
   PenLine,
   Route,
   Settings,
+  Target,
   Timer,
   Award,
   type LucideIcon,
@@ -43,6 +44,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Study",
     items: [
+      { href: "/review", label: "Review tracker", icon: Target },
       { href: "/plans", label: "Study plans", icon: Route },
       { href: "/whiteboard", label: "Whiteboard", icon: PenLine },
       { href: "/practice", label: "Practice tests", icon: ClipboardCheck },
