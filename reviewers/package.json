@@ -1,0 +1,14 @@
+{
+  "name": "northstar-reviewers",
+  "private": true,
+  "type": "module",
+  "description": "Builds the subject reviewer PDFs in public/reviewers from the Markdown in src/. Needs Microsoft Edge or Google Chrome.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "katex": "^0.18.10",
+    "marked": "^18.4.1",
+    "marked-katex-extension": "^5.1.13"
+  }
+}

@@ -23,6 +23,7 @@ import {
 import { addReviewTopic, deleteReviewTopic, importReviewSheet, saveReviewDetails, setReviewStatus } from "@/lib/actions/review";
 import {
   IMPORTED,
+  MOCKS,
   REVIEW_STATUSES,
   REVIEW_TRACKS,
   STATUS_LABEL,
@@ -94,23 +95,30 @@ export function ReviewTracker({ progress, initialTrack }: { progress: ProgressRo
   const subjects: SubjectView[] = React.useMemo(() => {
     const custom = rows.filter((r) => r.track === track.key && r.itemKey.startsWith("custom:"));
     const view = (r: ProgressRow): TopicView => ({ itemKey: r.itemKey, name: r.name ?? "Untitled", sources: [], custom: true, status: r.status, note: r.note, url: r.url });
-    const list: SubjectView[] = track.subjects.map((s) => ({
-      key: s.key,
-      name: s.name,
-      color: s.color,
-      sections: s.sections.map((sec) => ({
-        key: sec.key,
-        name: sec.name,
-        topics: [
-          ...sec.topics.map((t) => {
-            const key = topicKey(track.key, s.key, sec.key, t.key);
-            const row = byKey.get(key);
-            return { itemKey: key, name: t.name, sources: t.sources, practice: t.practice, custom: false, status: row?.status ?? "not_started", note: row?.note ?? null, url: row?.url ?? null };
-          }),
-          ...custom.filter((r) => r.subjectKey === s.key && r.sectionKey === sec.key).map(view),
+    const list: SubjectView[] = track.subjects.map((s) => {
+      const mocks = custom.filter((r) => r.subjectKey === s.key && r.sectionKey === MOCKS).map(view);
+      return {
+        key: s.key,
+        name: s.name,
+        color: s.color,
+        sections: [
+          ...s.sections.map((sec) => ({
+            key: sec.key,
+            name: sec.name,
+            topics: [
+              ...sec.topics.map((t) => {
+                const key = topicKey(track.key, s.key, sec.key, t.key);
+                const row = byKey.get(key);
+                return { itemKey: key, name: t.name, sources: t.sources, practice: t.practice, custom: false, status: row?.status ?? "not_started", note: row?.note ?? null, url: row?.url ?? null };
+              }),
+              ...custom.filter((r) => r.subjectKey === s.key && r.sectionKey === sec.key).map(view),
+            ],
+          })),
+          /* Mock exams come only from the student's own sheets, so the section shows only when there are some. */
+          ...(mocks.length ? [{ key: MOCKS, name: "Mock exams", topics: mocks }] : []),
         ],
-      })),
-    }));
+      };
+    });
     const imported = custom.filter((r) => r.subjectKey === IMPORTED).map(view);
     if (imported.length) list.push({ key: IMPORTED, name: "From your sheet", color: "neutral", sections: [{ key: IMPORTED, name: "Topics your sheet has that this tracker doesn't", topics: imported }] });
     return list;
@@ -595,7 +603,7 @@ function AddTopicDialog({
   );
 }
 
-type Preview = { found: number; matched: number; finished: number; unmatched: string[]; unmatchedCount: number };
+type Preview = { found: number; matched: number; finished: number; unmatched: string[]; unmatchedCount: number; mocks: string[]; mockCount: number };
 
 function ImportDialog({ open, trackKey, trackName, onClose }: { open: boolean; trackKey: string; trackName: string; onClose: () => void }) {
   const toast = useToast();
@@ -604,6 +612,7 @@ function ImportDialog({ open, trackKey, trackName, onClose }: { open: boolean; t
   const [text, setText] = React.useState("");
   const [preview, setPreview] = React.useState<Preview | null>(null);
   const [addUnmatched, setAddUnmatched] = React.useState(true);
+  const [addMocks, setAddMocks] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -627,10 +636,15 @@ function ImportDialog({ open, trackKey, trackName, onClose }: { open: boolean; t
 
   async function apply() {
     setBusy(true);
-    const result = await importReviewSheet({ track: trackKey, ...input, apply: true, addUnmatched });
+    const result = await importReviewSheet({ track: trackKey, ...input, apply: true, addUnmatched, addMocks });
     setBusy(false);
     if (!result.ok) return setError(result.error);
-    toast.success(`Brought in the status of ${result.data.matched} topic${result.data.matched === 1 ? "" : "s"}${addUnmatched && result.data.unmatchedCount ? ` and added ${Math.min(200, result.data.unmatchedCount)} of your own` : ""}.`);
+    const { matched, unmatchedCount, mockCount } = result.data;
+    const extras = [
+      addUnmatched && unmatchedCount ? `${Math.min(200, unmatchedCount)} of your own topic${unmatchedCount === 1 ? "" : "s"}` : "",
+      addMocks && mockCount ? `${mockCount} mock exam${mockCount === 1 ? "" : "s"}` : "",
+    ].filter(Boolean);
+    toast.success(`Brought in the status of ${matched} topic${matched === 1 ? "" : "s"}${extras.length ? ` and added ${extras.join(" and ")}` : ""}.`);
     onClose();
   }
 
@@ -647,7 +661,7 @@ function ImportDialog({ open, trackKey, trackName, onClose }: { open: boolean; t
             Cancel
           </Button>
           {preview ? (
-            <Button variant="primary" onClick={apply} loading={busy} disabled={preview.matched === 0 && !(addUnmatched && preview.unmatchedCount)}>
+            <Button variant="primary" onClick={apply} loading={busy} disabled={preview.matched === 0 && !(addUnmatched && preview.unmatchedCount) && !(addMocks && preview.mockCount)}>
               Import
               <ArrowRight className="size-4" />
             </Button>
@@ -719,6 +733,21 @@ function ImportDialog({ open, trackKey, trackName, onClose }: { open: boolean; t
                     Add them as my own topics under &ldquo;From your sheet&rdquo;
                   </span>
                 </div>
+              </div>
+            ) : null}
+            {preview.mockCount ? (
+              <div className="mt-3">
+                <p className="text-[13px]">
+                  {preview.mockCount} mock exam {preview.mockCount === 1 ? "link" : "links"}:
+                </p>
+                <p className="mt-1 line-clamp-3 text-[12.5px] text-muted">{preview.mocks.join(", ")}</p>
+                <div className="mt-3 flex items-center gap-2.5">
+                  <Checkbox checked={addMocks} onChange={setAddMocks} label='Add them under "Mock exams" in each subject' />
+                  <span className="text-[13px]" aria-hidden="true">
+                    Add them under &ldquo;Mock exams&rdquo; in each subject
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[12px] text-muted">Only you see these links. Each one opens the file in your own Google Drive.</p>
               </div>
             ) : null}
           </div>

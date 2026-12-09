@@ -138,9 +138,27 @@ another app's branding or mascot.
   Every tab of a shared sheet is read (xlsx export, parsed by `lib/xlsx.ts`). A sheet's "Haven't started" never undoes
   progress already recorded, so several sheets can be imported in turn.
 - **Second source per topic:** the owner later shared a second UPCAT progress tracker (a creator's shared copy); its
-  YouTube videos were added as extra sources on 63 topics (all checked). Its Google Drive mock exams were **not** added
-  to the shared coverage: their ownership is unclear and the sheet's foreword asks that the materials not be
-  redistributed. A student can still add them to their own tracker as personal links.
+  YouTube videos were added as extra sources on 63 topics (all checked). Its Google Drive mock exams are **not** in
+  the shared coverage: the owner says the Drive copies are theirs, but the files are commercial reviewers marked not
+  for redistribution, so they reach only the tracker of the student who imports the sheet (next point).
+- **Mock exams from a sheet:** `parseSheetMocks` and `matchMocks` in `lib/review.ts` pick up Google Drive or Docs links
+  in a column whose header mentions a mock, exam or test (the owner's MOCK EXAMINATION column), and rows named like
+  "Mock Test for Mathematics". Each becomes the student's own topic (`custom:<uuid>`, `section_key` `_mocks`, named
+  "<heading> mock exam") in the subject its name, or the tab title above it, points to; a "Mock exams" section shows
+  in a subject only when it has some. Links already in the student's tracker are skipped, and so are topics already
+  under "From your sheet", so overlapping sheets can be imported in turn. Imports respect the 500 added-topic cap.
+  Checked against the owner's four sheets on 2026-12-10: 10 mock exams in each tracker that has them (math 4,
+  science 4, language 1, reading 1); the other two sheets import exactly as before.
+- **Reviewer PDFs** (`/reviewers/<slug>.pdf`, listed at the top of `/review` by `components/review/reviewers.tsx`): six
+  original reviewers that start from elementary basics, with worked examples, practice with answers and a practice
+  test each: Mathematics (117 pages), Science (105), English with a Filipino part (61), Reading Comprehension (33),
+  Abstract Reasoning (34) and Logical Reasoning (36). Sources are Markdown in `reviewers/src/<slug>/`. Build with
+  `cd reviewers && npm install && node build.mjs [slug ...]` (needs Edge or Chrome, and Python with `pypdf`): marked +
+  KaTeX to HTML, two headless-browser prints so the contents page has real page numbers, bookmarks and metadata by
+  `pdf_tools.py`, output to `public/reviewers/`, and `lib/reviewers.json` (pages and size) refreshed for the app;
+  `node build.mjs --manifest` refreshes only the list. Abstract reasoning figures are SVG from
+  `reviewers/src/abstract-reasoning/figures.mjs`, placed with `<!--fig:name-->`. The PDFs sit behind sign-in like
+  the rest of the app (the proxy runs on them). `reviewers/` is excluded from `tsc`; `reviewers/build` is ignored.
 - **Stale sessions:** a session cookie that is still signed but no longer matches an account (deleted, or password
   changed elsewhere) used to loop between `/dashboard` and `/login`. Pages now send it to `/login?expired=1`, where
   the proxy clears the cookie.

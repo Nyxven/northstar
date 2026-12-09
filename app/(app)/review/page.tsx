@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ReviewerShelf } from "@/components/review/reviewers";
 import { ReviewTracker } from "@/components/review/tracker";
 import { PageHeader } from "@/components/ui/primitives";
 import { requireOnboardedUser } from "@/lib/auth/guard";
@@ -17,6 +18,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         title="Review tracker"
         description="Every topic to review, with a source to learn it from. Mark what you've finished and see what's left."
       />
+      <ReviewerShelf />
       <ReviewTracker progress={progress} initialTrack={initialTrack} />
     </>
   );

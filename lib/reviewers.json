@@ -1,0 +1,47 @@
+{
+  "edition": "December 2026 edition",
+  "reviewers": [
+    {
+      "slug": "mathematics",
+      "title": "Mathematics",
+      "subtitle": "From counting and fractions to algebra, geometry, trigonometry, statistics and probability, explained from zero, with worked examples and practice.",
+      "pages": 117,
+      "bytes": 5370138
+    },
+    {
+      "slug": "science",
+      "title": "Science",
+      "subtitle": "The scientific method, Earth and space, biology, chemistry and physics, built up from everyday ideas, with formulas, worked problems and practice.",
+      "pages": 105,
+      "bytes": 4239772
+    },
+    {
+      "slug": "english",
+      "title": "English",
+      "subtitle": "Parts of speech, sentences, agreement, error identification, punctuation, spelling and vocabulary, plus a Filipino grammar section for the language test.",
+      "pages": 61,
+      "bytes": 2553006
+    },
+    {
+      "slug": "reading-comprehension",
+      "title": "Reading Comprehension",
+      "subtitle": "How to read a passage and answer every kind of question: main idea, inference, tone, figurative language, poetry, stories, essays, Filipino texts and graphs.",
+      "pages": 33,
+      "bytes": 1252006
+    },
+    {
+      "slug": "abstract-reasoning",
+      "title": "Abstract Reasoning",
+      "subtitle": "Figure series, matrices, odd one out, analogies, mental rotation, paper folding, cube nets and number and letter series, with a step-by-step method.",
+      "pages": 34,
+      "bytes": 1182294
+    },
+    {
+      "slug": "logical-reasoning",
+      "title": "Logical Reasoning",
+      "subtitle": "Statements and conditionals, syllogisms, fallacies, analogies, coding, blood relations, directions, arrangements, clocks and calendars, and data sufficiency.",
+      "pages": 36,
+      "bytes": 1454369
+    }
+  ]
+}

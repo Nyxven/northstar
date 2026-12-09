@@ -88,7 +88,8 @@ production database before the rebuild is on Neon branch `backup-pre-rebuild-202
 | AI assistant | `app/api/assistant/route.ts`, `components/assistant/*`, `lib/ai.ts` |
 | Updates monitor | `lib/monitor.ts`, `components/updates/feed.tsx`, `app/api/cron/daily/route.ts` |
 | Notifications and reminders | `lib/reminders.ts` (14d/7d/48h for dates, per-task reminders, overdue; idempotent), `components/shell/reminder-popup.tsx` |
-| Review tracker and abstract reasoning practice | `lib/review.ts`, `lib/review-upcat.ts`, `lib/abstract-reasoning.ts`, `lib/actions/review.ts`, `components/review/*`, `app/(app)/review` |
+| Review tracker, mock exams from sheets, abstract reasoning practice | `lib/review.ts`, `lib/review-upcat.ts`, `lib/abstract-reasoning.ts`, `lib/actions/review.ts`, `components/review/*`, `app/(app)/review` |
+| Reviewer PDFs (one per subject) | Sources and build in `reviewers/` (`src/<slug>/*.md`, `build.mjs`, `pdf_tools.py`); output `public/reviewers/*.pdf`; list `lib/reviewers.json`; shelf `components/review/reviewers.tsx` |
 | Push notifications | `lib/push.ts`, `lib/actions/push.ts`, `components/shell/push-toggle.tsx`, `push` handlers in `public/sw.js` |
 | PWA | `app/manifest.ts`, `public/sw.js`, `app/icons/[size]`, `app/offline`, `components/shell/install-prompt.tsx` |
 

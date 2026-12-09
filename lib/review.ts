@@ -139,9 +139,14 @@ export const KNOWN_KEYS = new Set(flatTopics().map((t) => t.itemKey));
 /** Subject and section key for topics imported from a sheet that the coverage doesn't list. */
 export const IMPORTED = "_imported";
 
+/** Section key for a subject's mock exams. They come only from the student's own sheets, so the section shows only when it has some. */
+export const MOCKS = "_mocks";
+
 export function isKnownSection(track: string, subject: string, section: string) {
   if (subject === IMPORTED && section === IMPORTED) return REVIEW_TRACKS.some((t) => t.key === track);
-  return REVIEW_TRACKS.some((t) => t.key === track && t.subjects.some((s) => s.key === subject && s.sections.some((sec) => sec.key === section)));
+  return REVIEW_TRACKS.some(
+    (t) => t.key === track && t.subjects.some((s) => s.key === subject && (section === MOCKS || s.sections.some((sec) => sec.key === section))),
+  );
 }
 
 /* ---------- Importing progress from a review sheet ---------- */
@@ -295,4 +300,78 @@ export function matchRows(rows: SheetRow[], track: string) {
     } else if (!t) unmatched.push(row);
   }
   return { matched, unmatched };
+}
+
+/* ---------- Mock exams linked from a review sheet ---------- */
+
+export type SheetMock = { name: string; url: string; context: string | null };
+export type MockMatch = { name: string; url: string; subjectKey: string; sectionKey: string };
+
+/** A file in Google Drive, Docs, Slides or Forms (not another sheet). */
+const FILE_LINK = /^https:\/\/(drive|docs)\.google\.com\/(?!spreadsheets\/)\S+$/i;
+const MOCK_NAME = /\b(mock|practice (test|exam)|sample (test|exam))/i;
+const MOCK_COLUMN = /\b(mock|exams?|examination|tests?|quiz)\b/i;
+const HEADER_WORD = /\b(lesson|topics?|progress|status|links?|mock|exams?|examination|notes?)\b/i;
+const isUrl = (cell: string) => /^https?:\/\//i.test(cell);
+
+/**
+ * Finds mock exams linked from a sheet laid out like the owner's trackers: a
+ * Drive link in a MOCK EXAMINATION column beside a heading or topic, or a row
+ * like "Mock Test for Mathematics" followed by its link. The name is the
+ * nearest text left of the link; `context` is the last one-cell row above it
+ * (usually the tab's title, like "MATHEMATICS"), used when the name alone
+ * doesn't say which subject the exam belongs to.
+ */
+export function parseSheetMocks(rows: string[][]): SheetMock[] {
+  const out: SheetMock[] = [];
+  let header: string[] = [];
+  let context: string | null = null;
+  for (const raw of rows) {
+    const row = raw.map((c) => (c ?? "").trim());
+    const filled = row.filter(Boolean);
+    if (!filled.length) continue;
+    const hasUrl = filled.some(isUrl);
+    if (filled.length === 1 && !hasUrl && filled[0]!.length <= 60) context = filled[0]!;
+    if (!hasUrl && filled.length >= 2 && filled.some((c) => HEADER_WORD.test(c)) && !filled.some((c) => parseStatus(c))) header = row;
+    for (let i = 1; i < row.length; i++) {
+      const url = row[i]!;
+      if (url.length > 500 || !FILE_LINK.test(url)) continue;
+      let name = "";
+      for (let j = i - 1; j >= 0 && !name; j--) if (row[j] && !isUrl(row[j]!) && !parseStatus(row[j]!)) name = row[j]!;
+      if (!name || name.length > 100) continue;
+      if (MOCK_NAME.test(name) || MOCK_COLUMN.test(header[i] ?? "")) out.push({ name, url, context });
+    }
+  }
+  return out;
+}
+
+/** Places each mock exam in the subject its name (or the tab it sits in) points to, once per link. */
+export function matchMocks(mocks: SheetMock[], track: string): MockMatch[] {
+  const t = REVIEW_TRACKS.find((x) => x.key === track);
+  if (!t) return [];
+  const subjectOf = new Map<string, string>();
+  const add = (name: string, subject: string) => {
+    const key = normalizeName(name);
+    if (key && !subjectOf.has(key)) subjectOf.set(key, subject);
+  };
+  for (const s of t.subjects) add(s.name, s.key);
+  for (const s of t.subjects) for (const sec of s.sections) add(sec.name, s.key);
+  for (const s of t.subjects) for (const sec of s.sections) for (const topic of sec.topics) add(topic.name, s.key);
+  for (const [alias, real] of Object.entries(SHEET_ALIASES)) {
+    const subject = subjectOf.get(normalizeName(real));
+    if (subject) add(alias, subject);
+  }
+  const resolve = (text: string | null) =>
+    text ? (subjectOf.get(normalizeName(text.replace(/\b(mock|practice|sample)\s+(tests?|exams?|examinations?)\b/gi, " ").replace(/\bfor\b/gi, " "))) ?? null) : null;
+
+  const seen = new Set<string>();
+  const out: MockMatch[] = [];
+  for (const m of mocks) {
+    if (seen.has(m.url)) continue;
+    seen.add(m.url);
+    const subject = resolve(m.name) ?? resolve(m.context);
+    const name = MOCK_NAME.test(m.name) ? m.name : `${m.name} mock exam`;
+    out.push({ name: name.slice(0, 120), url: m.url, subjectKey: subject ?? IMPORTED, sectionKey: subject ? MOCKS : IMPORTED });
+  }
+  return out;
 }

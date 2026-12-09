@@ -15,9 +15,12 @@ import {
   REVIEW_STATUS_VALUES,
   REVIEW_TRACKS,
   isKnownSection,
+  matchMocks,
   matchRows,
+  normalizeName,
   parsePasted,
   parseSheetLink,
+  parseSheetMocks,
   parseSheetRows,
 } from "@/lib/review";
 
@@ -134,29 +137,47 @@ async function fetchSheet(linkText: string): Promise<string[][]> {
   }
 }
 
+const MAX_CUSTOM = 500;
+
 export const importReviewSheet = authed(
   z.object({
     track,
     link: z.string().trim().max(500).optional(),
     text: z.string().max(MAX_SHEET_BYTES).optional(),
     addUnmatched: z.boolean().default(false),
+    addMocks: z.boolean().default(false),
     apply: z.boolean().default(false),
   }),
   async (user, input) => {
     if (!input.link && !input.text?.trim()) throw new ActionError("Paste a Google Sheets link or the copied cells.");
     if (input.link && !(await rateLimit(`review:import:${user.id}`, 20, 3600))) throw new ActionError("Too many imports. Try again in a little while.");
-    const rows = parseSheetRows(input.link ? await fetchSheet(input.link) : parsePasted(input.text ?? ""));
-    if (rows.length === 0) {
+    const table = input.link ? await fetchSheet(input.link) : parsePasted(input.text ?? "");
+    const rows = parseSheetRows(table);
+    const mocks = matchMocks(parseSheetMocks(table), input.track);
+    if (rows.length === 0 && mocks.length === 0) {
       throw new ActionError("No topics with a status were found. Each topic needs a status beside it, like \"Finished\" or \"Haven't Started\".");
     }
     const { matched, unmatched } = matchRows(rows, input.track);
+
+    /* Topics and mock exams added by an earlier import aren't added again, so overlapping sheets can be imported one after another. */
+    const existing = await db()
+      .select({ name: reviewProgress.name, url: reviewProgress.url, subjectKey: reviewProgress.subjectKey })
+      .from(reviewProgress)
+      .where(and(eq(reviewProgress.userId, user.id), sql`${reviewProgress.itemKey} like 'custom:%'`));
+    const haveUrls = new Set(existing.map((r) => r.url).filter(Boolean));
+    const haveImported = new Set(existing.filter((r) => r.subjectKey === IMPORTED && r.name).map((r) => normalizeName(r.name!)));
+    const newMocks = mocks.filter((m) => !haveUrls.has(m.url));
+    const newUnmatched = unmatched.filter((u) => !haveImported.has(normalizeName(u.name)));
+
     const preview = {
       /* Headings and repeated rows are left out of the count. */
       found: matched.length + unmatched.length,
       matched: matched.length,
       finished: matched.filter((m) => m.status === "finished").length,
-      unmatched: unmatched.slice(0, 50).map((u) => u.name),
-      unmatchedCount: unmatched.length,
+      unmatched: newUnmatched.slice(0, 50).map((u) => u.name),
+      unmatchedCount: newUnmatched.length,
+      mocks: newMocks.slice(0, 50).map((m) => m.name),
+      mockCount: newMocks.length,
     };
     if (!input.apply) return preview;
 
@@ -178,12 +199,33 @@ export const importReviewSheet = authed(
         .values(fresh.map((m) => ({ userId: user.id, track: input.track, itemKey: m.itemKey, status: m.status })))
         .onConflictDoNothing({ target: [reviewProgress.userId, reviewProgress.itemKey] });
     }
-    if (input.addUnmatched && unmatched.length) {
+
+    let room = Math.max(0, MAX_CUSTOM - existing.length);
+    if (input.addMocks && newMocks.length && room) {
+      /* Each mock exam is the student's own link, under "Mock exams" in its subject. */
+      const add = newMocks.slice(0, room);
+      room -= add.length;
+      await db()
+        .insert(reviewProgress)
+        .values(
+          add.map((m) => ({
+            userId: user.id,
+            track: input.track,
+            itemKey: `custom:${randomUUID()}`,
+            name: m.name,
+            status: "not_started" as const,
+            url: m.url,
+            subjectKey: m.subjectKey,
+            sectionKey: m.sectionKey,
+          })),
+        );
+    }
+    if (input.addUnmatched && newUnmatched.length && room) {
       /* Topics the coverage doesn't have go to a "From your sheet" group of their own. */
       await db()
         .insert(reviewProgress)
         .values(
-          unmatched.slice(0, 200).map((u) => ({
+          newUnmatched.slice(0, Math.min(200, room)).map((u) => ({
             userId: user.id,
             track: input.track,
             itemKey: `custom:${randomUUID()}`,

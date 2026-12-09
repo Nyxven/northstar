@@ -1,0 +1,194 @@
+/* Print styles for the Northstar subject reviewers (Chromium print-to-PDF). */
+
+@page {
+  size: letter;
+  margin: 0.75in 0.7in 0.7in 0.7in;
+  @top-left {
+    content: var(--running-title, "Northstar Reviewer");
+    font: 600 8pt "Segoe UI", Arial, sans-serif;
+    color: #6b7790;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  @top-right {
+    content: "Northstar";
+    font: 600 8pt "Segoe UI", Arial, sans-serif;
+    color: #9aa4b8;
+  }
+  @bottom-center {
+    content: counter(page);
+    font: 600 8.5pt "Segoe UI", Arial, sans-serif;
+    color: #6b7790;
+  }
+}
+@page cover {
+  margin: 0;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-center { content: none; }
+}
+
+:root {
+  --ink: #1b2233;
+  --muted: #56617a;
+  --line: #d9deea;
+  --accent: #2f5fd0;
+  --accent-soft: #eaf0ff;
+  --green: #16805a;
+  --green-soft: #e6f6ef;
+  --amber: #a15c00;
+  --amber-soft: #fff3df;
+  --red: #b42335;
+  --red-soft: #fdecee;
+  --violet: #6a3fc6;
+  --violet-soft: #f1ebff;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  font-family: Cambria, Georgia, "Times New Roman", serif;
+  font-variant-numeric: lining-nums;
+  font-size: 10.6pt;
+  line-height: 1.52;
+  color: var(--ink);
+  background: #fff;
+  hyphens: auto;
+}
+
+/* ---------- cover ---------- */
+.cover {
+  page: cover;
+  height: 11in;
+  width: 8.5in;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #0f1b3d 0%, #1d3a8a 55%, #2f5fd0 100%);
+  color: #fff;
+  break-after: page;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+.cover .stars { position: absolute; inset: 0; }
+.cover .inner { position: absolute; left: 0.85in; right: 0.85in; top: 1.1in; }
+.cover .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14pt; letter-spacing: 0.02em; opacity: 0.95; }
+.cover .brand svg { width: 30px; height: 30px; }
+.cover .kicker { margin-top: 1.25in; font-size: 11pt; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #b9cbff; }
+.cover h1.title { margin: 10px 0 0; font-size: 46pt; line-height: 1.02; font-weight: 800; letter-spacing: -0.02em; border: 0; padding: 0; color: #fff; break-before: auto; }
+.cover .subtitle { margin-top: 16px; font-size: 14pt; line-height: 1.4; color: #dbe5ff; max-width: 5.6in; }
+.cover .parts { margin-top: 0.55in; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 22px; max-width: 6.4in; }
+.cover .parts div { font-size: 10pt; color: #e7eeff; padding: 7px 0 7px 12px; border-left: 2px solid rgba(255,255,255,0.35); }
+.cover .parts b { display: block; font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; color: #9fb6ff; font-weight: 700; }
+.cover .foot { position: absolute; left: 0.85in; right: 0.85in; bottom: 0.7in; font-size: 9pt; color: #b9cbff; display: flex; justify-content: space-between; }
+
+/* ---------- contents ---------- */
+.toc { break-after: page; font-family: "Segoe UI", Arial, sans-serif; }
+.toc h1 { break-before: auto; }
+.toc .row { display: flex; align-items: baseline; gap: 6px; padding: 2.2px 0; font-size: 9.6pt; }
+.toc .row a { color: var(--ink); text-decoration: none; }
+.toc .row .dots { flex: 1; border-bottom: 1px dotted #b8c0d2; transform: translateY(-3px); }
+.toc .row .pg { width: 30px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.toc .row.part { margin-top: 10px; font-weight: 700; font-size: 10.4pt; color: var(--accent); }
+.toc .row.part a { color: var(--accent); }
+.toc .row.ch { padding-left: 14px; }
+.toc .row.ch .n { display: inline-block; width: 24px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.toc .howto { margin-top: 22px; font-family: Cambria, Georgia, serif; font-size: 10pt; }
+.toc .howto h3 { margin-top: 0; }
+
+/* ---------- headings ---------- */
+h1, h2, h3, h4 { font-family: "Segoe UI", Arial, sans-serif; color: #10183a; line-height: 1.2; break-after: avoid; }
+h1 {
+  break-before: page;
+  font-size: 25pt;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0 0 16px;
+  padding: 18px 0 14px;
+  border-bottom: 3px solid var(--accent);
+}
+h1 .part-label { display: block; font-size: 10pt; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+h2 {
+  break-before: page;
+  font-size: 18pt;
+  font-weight: 750;
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+h1 + h2, h1 + p + h2, .part-intro + h2 { break-before: auto; margin-top: 18px; }
+h2 .num { display: inline-block; min-width: 32px; color: var(--accent); }
+h3 { font-size: 12.6pt; font-weight: 700; margin: 18px 0 6px; color: #1d2c66; }
+h3 .num { color: var(--accent); margin-right: 6px; font-size: 11pt; }
+h4 { font-size: 10.8pt; font-weight: 700; margin: 12px 0 4px; color: #26335e; }
+.mk { font-size: 2px; line-height: 0; color: #fff; }
+
+p { margin: 0 0 8px; orphans: 3; widows: 3; }
+ul, ol { margin: 4px 0 10px; padding-left: 22px; }
+li { margin: 2px 0; }
+li > p { margin: 0; }
+strong { color: #0e1530; }
+a { color: var(--accent); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #f2f4f9; padding: 0 3px; border-radius: 3px; }
+blockquote { margin: 8px 0 10px; padding: 6px 14px; border-left: 3px solid #b8c4e6; color: #34405e; background: #f7f9fd; }
+blockquote p:last-child { margin-bottom: 0; }
+
+/* ---------- tables ---------- */
+table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 9.6pt; line-height: 1.38; break-inside: auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { background: #edf1fb; color: #18244d; font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; text-align: left; }
+th, td { border: 1px solid var(--line); padding: 4px 7px; vertical-align: top; }
+table.compact { font-size: 9pt; }
+
+/* ---------- boxes ---------- */
+.box { break-inside: avoid; margin: 8px 0 12px; padding: 9px 13px 4px; border-radius: 7px; border: 1px solid; border-left-width: 5px; }
+.box > p:first-child { margin-top: 0; }
+.box .label, .box > p:first-child > strong:first-child { font-family: "Segoe UI", Arial, sans-serif; }
+.box.key { background: var(--accent-soft); border-color: #c4d3fb; border-left-color: var(--accent); }
+.box.example { background: #fbfcfe; border-color: var(--line); border-left-color: #7d8bb0; }
+.box.tip { background: var(--green-soft); border-color: #bfe5d4; border-left-color: var(--green); }
+.box.warn { background: var(--amber-soft); border-color: #f4d9a8; border-left-color: var(--amber); }
+.box.wrong { background: var(--red-soft); border-color: #f3c3ca; border-left-color: var(--red); }
+.box.try { background: var(--violet-soft); border-color: #d8cbf7; border-left-color: var(--violet); }
+.box.long { break-inside: auto; }
+.answers { margin: 10px 0 14px; padding: 8px 13px; border: 1px dashed #b8c0d2; border-radius: 7px; font-size: 9.2pt; line-height: 1.45; color: #2e3954; break-inside: avoid; }
+.answers > p:first-child { margin-top: 0; }
+.answers.long { break-inside: auto; }
+
+/* ---------- figures ---------- */
+.fig { margin: 8px auto 12px; text-align: center; break-inside: avoid; }
+.fig svg { max-width: 100%; height: auto; }
+.fig .cap { font-family: "Segoe UI", Arial, sans-serif; font-size: 8.6pt; color: var(--muted); margin-top: 3px; }
+.figrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 8px 0 12px; break-inside: avoid; }
+.figrow .fig { margin: 0; }
+.cols { columns: 2; column-gap: 26px; }
+.cols > * { break-inside: avoid; }
+.cols3 { columns: 3; column-gap: 20px; }
+.nobreak { break-inside: avoid; }
+.pagebreak { break-before: page; }
+
+/* question lists in practice tests */
+ol.q > li { margin: 6px 0 8px; break-inside: avoid; }
+.choices { display: grid; grid-template-columns: repeat(4, auto); gap: 2px 18px; justify-content: start; margin: 2px 0 0; }
+.choices.two { grid-template-columns: repeat(2, auto); }
+.choices.one { grid-template-columns: auto; }
+
+/* KaTeX sizing to sit with the serif body */
+.katex { font-size: 1.04em; }
+.katex-display { margin: 6px 0 10px; }
+.katex-display > .katex { font-size: 1.1em; }
+
+/* practice tests */
+.test ol { padding-left: 26px; }
+.test ol > li { margin: 0 0 9px; break-inside: avoid; }
+.test ol > li > p { margin: 0; }
+table.key td, table.key th { text-align: center; }
+
+/* abstract reasoning figures */
+.arow { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px; margin: 8px 0 10px; break-inside: avoid; }
+.arow .ft { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font: 600 9pt "Segoe UI", Arial, sans-serif; color: #26335e; }
+.arow .ft svg { display: block; }
+.arow .sep { font: 700 16pt "Segoe UI", Arial, sans-serif; color: #56617a; align-self: center; padding: 0 2px; }
+.arow.choices { gap: 14px; }
+.agrid { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; justify-content: center; margin: 8px 0 10px; break-inside: avoid; }
